@@ -278,7 +278,7 @@ describe('ventes et paiements (E.4)', () => {
     expect(() => pay(4001)).toThrow(/PAYMENT_EXCEEDS_TOTAL/);
   });
 
-  it('impose client et échéance pour une vente à crédit, dans la limite du plafond', () => {
+  it('impose client et échéance pour une vente à crédit, sans plafond de crédit (D100)', () => {
     const session = openCashSession(db, userId);
     const { variantId } = insertVariant(db);
     const saleId = heldSale(db, userId, session);
@@ -292,15 +292,13 @@ describe('ventes et paiements (E.4)', () => {
         .run(saleId);
     expect(complete).toThrow(/CHECK/);
     const customer = Number(
-      db.prepare("INSERT INTO customers (full_name, credit_limit) VALUES ('Awa', 5000)").run()
-        .lastInsertRowid,
+      db.prepare("INSERT INTO customers (full_name) VALUES ('Awa')").run().lastInsertRowid,
     );
     db.prepare("UPDATE sales SET customer_id = ?, due_date = '2026-12-10' WHERE id = ?").run(
       customer,
       saleId,
     );
-    expect(complete).toThrow(/SALE_CREDIT_LIMIT/);
-    db.prepare('UPDATE customers SET credit_limit = 10000 WHERE id = ?').run(customer);
+    // Plafond à 0 (valeur par défaut, colonne gardée pour l'historique) : la vente passe quand même.
     complete();
     expect(
       db

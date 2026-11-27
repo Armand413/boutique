@@ -183,7 +183,6 @@ describe('rotation, stock et suivis', () => {
       phone: '0707070707',
       address: null,
       notes: null,
-      creditLimit: 100_000,
       isActive: true,
     }).id;
     h.sales.checkout(

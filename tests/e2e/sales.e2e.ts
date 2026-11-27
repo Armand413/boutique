@@ -150,10 +150,11 @@ test('vente complète : scan, listes, service, attente, encaissement, retour et 
   await expect(page.getByRole('dialog').getByText('Aya Koné')).toBeVisible();
   await expect(page.getByRole('dialog').getByLabel('Espèces reçues')).toHaveValue('1000');
   await page.getByRole('dialog').getByRole('button', { name: 'Valider la vente' }).click();
-  await expect(page.getByRole('dialog').getByText(/plafond de crédit/i)).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
-  await page.keyboard.press('F2');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Nouvelle vente' }).click();
+  // Plus de plafond de crédit (D100) : la vente à crédit passe, le reste dû va à l'échéancier.
+  await expect(
+    page.getByRole('heading', { name: `Vente FAC-${year}-000002 enregistrée` }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Nouvelle vente (F2)' }).click();
 
   await openModule(page, 'Ventes');
   await page.getByRole('button', { name: `Ouvrir la vente FAC-${year}-000001` }).click();
@@ -171,7 +172,8 @@ test('vente complète : scan, listes, service, attente, encaissement, retour et 
   await page.getByRole('button', { name: 'Clôturer la caisse' }).click();
   const close = page.getByRole('dialog');
   await expect(close.getByText('Espèces attendues')).toBeVisible();
-  await close.getByLabel('Espèces comptées').fill('157250');
+  // Fond 10 000 + vente 149 500 + acompte 1 000 − remboursement 2 250.
+  await close.getByLabel('Espèces comptées').fill('158250');
   await expect(close.getByText('Écart : 0')).toBeVisible();
   await checkAccessibility(page, 'Clôture');
   await close.getByRole('button', { name: 'Clôturer' }).click();

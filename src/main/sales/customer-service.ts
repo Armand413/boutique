@@ -13,14 +13,13 @@ interface CustomerRow {
   phone: string | null;
   address: string | null;
   notes: string | null;
-  credit_limit: number;
   is_active: number;
   anonymized_at: string | null;
   balance: number;
 }
 
 const SELECT = `
-  SELECT c.id, c.full_name, c.phone, c.address, c.notes, c.credit_limit, c.is_active, c.anonymized_at, b.balance
+  SELECT c.id, c.full_name, c.phone, c.address, c.notes, c.is_active, c.anonymized_at, b.balance
   FROM customers c JOIN v_customer_balances b ON b.customer_id = c.id`;
 
 function toCustomer(row: CustomerRow): Customer {
@@ -30,7 +29,6 @@ function toCustomer(row: CustomerRow): Customer {
     phone: row.phone,
     address: row.address,
     notes: row.notes,
-    creditLimit: row.credit_limit,
     isActive: row.is_active === 1,
     anonymized: row.anonymized_at !== null,
     balance: row.balance,
@@ -121,14 +119,13 @@ export class CustomerService {
     return this.existing(id);
   }
 
-  /** Le plafond de crédit est fixé par le gérant (permission sale.cancel) : 0 par défaut (D22). */
+  /** Plus de plafond de crédit (D100) : tout client peut acheter à crédit. */
   save(actor: Session, input: SaveCustomerInput): Customer {
     requirePermission(actor, 'customer.manage');
     const current = input.id === undefined ? null : this.existing(input.id);
     if (current?.anonymized === true) {
       throw new AppError('CONFLICT', 'Ce client a été anonymisé : sa fiche ne se modifie plus.');
     }
-    if (input.creditLimit !== (current?.creditLimit ?? 0)) requirePermission(actor, 'sale.cancel');
     const phone = normalizePhone(input.phone);
     if (phone !== null) {
       const owner = this.db
@@ -146,15 +143,14 @@ export class CustomerService {
         customerId = Number(
           this.db
             .prepare(
-              `INSERT INTO customers (full_name, phone, address, notes, credit_limit, is_active, created_at, updated_at, created_by)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO customers (full_name, phone, address, notes, is_active, created_at, updated_at, created_by)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .run(
               input.fullName,
               phone,
               input.address,
               input.notes,
-              input.creditLimit,
               input.isActive ? 1 : 0,
               now,
               now,
@@ -165,7 +161,7 @@ export class CustomerService {
         customerId = current.id;
         this.db
           .prepare(
-            `UPDATE customers SET full_name = ?, phone = ?, address = ?, notes = ?, credit_limit = ?, is_active = ?, updated_at = ?
+            `UPDATE customers SET full_name = ?, phone = ?, address = ?, notes = ?, is_active = ?, updated_at = ?
              WHERE id = ?`,
           )
           .run(
@@ -173,7 +169,6 @@ export class CustomerService {
             phone,
             input.address,
             input.notes,
-            input.creditLimit,
             input.isActive ? 1 : 0,
             now,
             current.id,
@@ -184,10 +179,6 @@ export class CustomerService {
         action: current === null ? 'customer.created' : 'customer.updated',
         entityType: 'customer',
         entityId: customerId,
-        details: {
-          creditLimit: input.creditLimit,
-          ...(current === null ? {} : { previousCreditLimit: current.creditLimit }),
-        },
       });
       return customerId;
     })();

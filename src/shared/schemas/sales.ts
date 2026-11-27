@@ -36,7 +36,6 @@ export const customerSchema = z.strictObject({
   phone: z.string().nullable(),
   address: z.string().nullable(),
   notes: z.string().nullable(),
-  creditLimit: money,
   isActive: z.boolean(),
   /** Données personnelles effacées sur demande (B.3) : la fiche ne garde que l'historique. */
   anonymized: z.boolean(),
@@ -57,7 +56,6 @@ export const saveCustomerInputSchema = z.strictObject({
   phone: optionalText(32),
   address: optionalText(300),
   notes: optionalText(1000),
-  creditLimit: money,
   isActive: z.boolean(),
 });
 export type SaveCustomerInput = z.infer<typeof saveCustomerInputSchema>;

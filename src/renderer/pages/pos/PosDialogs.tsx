@@ -233,7 +233,6 @@ export function CustomerDialog({
         phone,
         address: null,
         notes: null,
-        creditLimit: 0,
         isActive: true,
       }),
     );

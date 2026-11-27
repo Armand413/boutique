@@ -62,7 +62,6 @@ function sellPhone() {
     phone: null,
     address: null,
     notes: null,
-    creditLimit: 100_000,
     isActive: true,
   });
   return h.sales.checkout(

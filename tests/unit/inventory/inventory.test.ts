@@ -238,7 +238,6 @@ describe('garantie et SAV', () => {
       phone: '0707070707',
       address: null,
       notes: null,
-      creditLimit: 0,
       isActive: true,
     });
     h.sales.checkout(

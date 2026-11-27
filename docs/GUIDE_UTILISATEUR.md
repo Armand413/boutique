@@ -177,7 +177,8 @@ Saisissez les montants reçus par moyen de paiement : **espèces**, **Orange Mon
 transaction**. La monnaie à rendre s'affiche.
 
 - **Paiement partiel / crédit** : encaissez un acompte et répartissez le reste en **échéances** (dates et montants).
-  Le plafond de crédit du client est vérifié.
+  Il n'y a **pas de plafond de crédit** : tout client peut acheter à crédit ; le client et les échéances restent
+  obligatoires, et sa dette apparaît sur sa fiche et dans l'échéancier.
 - **Livraison** (module Livraisons activé) : cochez la case, puis indiquez l'adresse et la date prévue.
 
 **Valider la vente** enregistre en une seule fois le panier, les paiements et les sorties de stock : soit tout est

@@ -445,7 +445,6 @@ export async function generate(
         phone: `05${String(index).padStart(8, '0')}`,
         address: null,
         notes: null,
-        creditLimit: 2_000_000,
         isActive: true,
       }).id,
     );

@@ -125,7 +125,7 @@ Recherche plein texte FTS5, 68 index ciblés, listes virtualisées, rapports et 
 
 ### Des migrations qui ne cassent rien
 
-14 migrations SQL numérotées et **immuables**, générées depuis des modèles. Une sauvegarde est faite avant chaque
+15 migrations SQL numérotées et **immuables**, générées depuis des modèles. Une sauvegarde est faite avant chaque
 migration et `PRAGMA integrity_check` tourne au démarrage. Quand une contrainte doit changer, la table est
 reconstruite sans perdre une ligne ni un trigger, et des tests rejouent ces migrations sur des bases déjà remplies.
 

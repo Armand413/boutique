@@ -45,29 +45,21 @@ export function CustomerFormDialog({
   onDone: (customer: Customer) => void;
 }) {
   const t = useT();
-  const canSetLimit = useCan('sale.cancel');
   const { error, submit } = useSubmit();
-  const { register, handleSubmit, formState, setError } = useForm({
+  const { register, handleSubmit, formState } = useForm({
     defaultValues: {
       fullName: customer?.fullName ?? '',
       phone: customer?.phone ?? '',
       address: customer?.address ?? '',
       notes: customer?.notes ?? '',
-      creditLimit: moneyText(customer?.creditLimit ?? 0),
       isActive: customer?.isActive ?? true,
     },
   });
   const onSubmit = handleSubmit(async (values) => {
-    const creditLimit = parseOptionalMoney(values.creditLimit);
-    if (creditLimit === undefined) {
-      setError('creditLimit', { message: t('product.form.invalidMoney') });
-      return;
-    }
     const saved = await submit(() =>
       invoke('customers:save', {
         ...(customer === null ? {} : { id: customer.id }),
         ...values,
-        creditLimit: creditLimit ?? 0,
       }),
     );
     if (saved !== null) {
@@ -104,14 +96,6 @@ export function CustomerFormDialog({
           />
           <TextField label={t('customer.form.address')} maxLength={300} {...register('address')} />
           <TextAreaField label={t('customer.form.notes')} maxLength={1000} {...register('notes')} />
-          <TextField
-            label={t('customer.form.creditLimit')}
-            hint={t('customer.form.creditLimitHint')}
-            inputMode="decimal"
-            disabled={!canSetLimit}
-            error={formState.errors.creditLimit?.message}
-            {...register('creditLimit')}
-          />
           <CheckboxField label={t('customer.form.active')} {...register('isActive')} />
           <FormError message={error} />
           <DialogFooter>
@@ -218,9 +202,6 @@ export function CustomersPage() {
                   {t('customers.col.phone')}
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">
-                  {t('customers.col.limit')}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
                   {t('customers.col.balance')}
                 </th>
               </tr>
@@ -239,9 +220,6 @@ export function CustomersPage() {
                     </button>
                   </td>
                   <td className="px-4 py-3">{customer.phone ?? '—'}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Money amount={customer.creditLimit} />
-                  </td>
                   <td className="px-4 py-3 text-right">
                     {customer.balance === 0 ? (
                       '—'
@@ -419,10 +397,6 @@ export function CustomerDetailPage() {
           <p>
             <span className="text-muted-foreground block">{t('customer.form.address')}</span>
             {customer.address ?? '—'}
-          </p>
-          <p>
-            <span className="text-muted-foreground block">{t('customer.form.creditLimit')}</span>
-            <span className="tabular">{formatMoney(customer.creditLimit)}</span>
           </p>
         </CardContent>
       </Card>

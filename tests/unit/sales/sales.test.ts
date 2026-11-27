@@ -47,13 +47,12 @@ function unitId(serial: string): number {
     .get(serial) as number;
 }
 
-function customer(creditLimit = 0) {
+function customer() {
   const created = h.customers.save(h.manager, {
     fullName: 'Aya Koné',
     phone: '07 07 07 07 07',
     address: 'Cocody',
     notes: null,
-    creditLimit,
     isActive: true,
   });
   return created.id;
@@ -288,7 +287,7 @@ describe('articles suivis, kits et services', () => {
 });
 
 describe('crédit, échéances et dettes', () => {
-  it('exige client, échéances et plafond de crédit, puis impute les remboursements', () => {
+  it('exige client et échéances, sans plafond de crédit (D100), puis impute les remboursements', () => {
     const variantId = cable(10, 10_000);
     h.sessions.open(h.manager, 0);
     const line = [{ variantId, quantity: 3, discount: null }];
@@ -296,24 +295,11 @@ describe('crédit, échéances et dettes', () => {
     expect(() =>
       h.sales.checkout(h.manager, h.checkoutInput({ lines: line, payments: partial })),
     ).toThrow(/choisissez le client/);
-    const blocked = customer(0);
+    const blocked = customer();
     const installments = [
       { dueDate: '2099-01-15', amount: 10_000 },
       { dueDate: '2099-02-15', amount: 10_000 },
     ];
-    expect(() =>
-      h.sales.checkout(
-        h.manager,
-        h.checkoutInput({ customerId: blocked, lines: line, payments: partial, installments }),
-      ),
-    ).toThrow(/plafond de crédit/);
-    expect(() =>
-      h.customers.save(h.as('seller'), {
-        ...h.customers.get(h.manager, blocked),
-        creditLimit: 50_000,
-      }),
-    ).toThrow(/droit/);
-    h.customers.save(h.manager, { ...h.customers.get(h.manager, blocked), creditLimit: 50_000 });
     const sale = h.sales.checkout(
       h.manager,
       h.checkoutInput({ customerId: blocked, lines: line, payments: partial, installments }),
@@ -437,7 +423,7 @@ describe('annulation et retours', () => {
   it('retourne article par article : remise en stock, rebut, avoir et plafonds', () => {
     const variantId = cable(10, 5000);
     const tracked = phone();
-    const client = customer(0);
+    const client = customer();
     h.sessions.open(h.manager, 0);
     const sale = h.sales.checkout(
       h.manager,
@@ -638,7 +624,7 @@ describe('anonymisation d’un client sur demande (B.3)', () => {
   it('refuse tant qu’il doit, réserve l’action à l’administrateur et garde ses ventes', () => {
     const variantId = cable(10, 10_000);
     h.sessions.open(h.manager, 0);
-    const customerId = customer(50_000);
+    const customerId = customer();
     const sale = h.sales.checkout(
       h.manager,
       h.checkoutInput({

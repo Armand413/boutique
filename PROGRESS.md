@@ -478,6 +478,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Recherche d'article rétablie** (D99) : champ de recherche avec suggestions à la caisse, en stock, aux devis, aux
   kits et dans la liste des produits, en plus des listes en cascade.
 
+- **Plus de plafond de crédit** (D100, migration 0015) : vente à crédit possible pour tout client ; la dette reste
+  suivie dans la fiche client et l'échéancier.
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |
