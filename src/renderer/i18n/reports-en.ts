@@ -20,7 +20,6 @@ export const reportsEn: Readonly<Record<keyof typeof reportsFr, string>> = {
   'dashboard.sensitive': 'Sensitive activity (7 days)',
   'dashboard.backupReminder':
     'No external backup for {days} days: make a copy on a USB stick or a disk.',
-  'dashboard.backupPassword': 'Automatic backups are stopped: set their password.',
   'dashboard.backupOpen': 'Open backups',
   'alert.sensitive': '{count} sensitive activit(y/ies) over the last 7 days.',
   'dashboard.latestSales': 'Latest sales',

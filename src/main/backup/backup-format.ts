@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '@shared/ipc/errors';
 import { DATABASE_KEY_BYTES } from '../db/connection';
@@ -8,8 +8,10 @@ import { DATABASE_KEY_BYTES } from '../db/connection';
  *   « BGSAUV01 » | longueur de l'en-tête (u32) | en-tête JSON | contenu chiffré | étiquette GCM (16 o)
  * L'en-tête (date, boutique, versions, paramètres de dérivation) est lisible sans mot de passe pour
  * l'aperçu avant restauration, mais authentifié (données associées AES-GCM) : le modifier rend le
- * fichier invalide. Le contenu chiffré porte la copie de la base, sa clé et le séquestre de la clé ;
- * la clé AES-256 est dérivée du mot de passe du propriétaire par Argon2id (D70).
+ * fichier invalide. Le contenu chiffré porte la copie de la base, sa clé et le séquestre de la clé.
+ * Format 1 : la clé AES-256 est dérivée du mot de passe des sauvegardes par Argon2id (D70).
+ * Format 2, sans mot de passe (D101) : la clé est dérivée de la clé de la base (HKDF) ; le séquestre,
+ * lui-même chiffré par la clé de récupération, est dans l'en-tête pour restaurer sur un autre poste.
  */
 const MAGIC = Buffer.from('BGSAUV01', 'ascii');
 const TAG_BYTES = 16;
@@ -25,18 +27,36 @@ export const kdfSchema = z.strictObject({
 });
 export type KdfInfo = z.infer<typeof kdfSchema>;
 
-export const backupHeaderSchema = z.strictObject({
-  format: z.literal(1),
+const commonHeader = {
   kind: z.enum(['auto', 'manual', 'safety']),
   createdAt: z.string(),
   appVersion: z.string().max(32),
   schemaVersion: z.number().int().min(1),
   shopName: z.string().max(120),
-  kdf: kdfSchema,
   cipher: z.literal('aes-256-gcm'),
   iv: z.base64(),
-});
+};
+
+export const backupHeaderSchema = z.discriminatedUnion('format', [
+  z.strictObject({ format: z.literal(1), ...commonHeader, kdf: kdfSchema }),
+  z.strictObject({
+    format: z.literal(2),
+    ...commonHeader,
+    /** Séquestre de la clé de la base (chiffré par la clé de récupération), s'il existe. */
+    escrow: z.string().max(4000).nullable(),
+  }),
+]);
 export type BackupHeader = z.infer<typeof backupHeaderSchema>;
+
+/** En-tête fourni à l'écriture : avec `kdf` (format 1, mot de passe) ou `escrow` (format 2). */
+export type BackupHeaderInput =
+  | Omit<Extract<BackupHeader, { format: 1 }>, 'format' | 'cipher' | 'iv'>
+  | Omit<Extract<BackupHeader, { format: 2 }>, 'format' | 'cipher' | 'iv'>;
+
+/** Clé d'une sauvegarde sans mot de passe (format 2), dérivée de la clé de la base (D101). */
+export function databaseWrappingKey(databaseKey: Buffer): Buffer {
+  return Buffer.from(hkdfSync('sha256', databaseKey, 'BGSAUV02', 'sauvegarde-bouba-store', 32));
+}
 
 const manifestSchema = z.strictObject({
   databaseKey: z.base64(),
@@ -53,7 +73,7 @@ export interface BackupContent {
 }
 
 const INVALID = 'Ce fichier n’est pas une sauvegarde de l’application ou il est endommagé.';
-const WRONG = 'Mot de passe incorrect, ou sauvegarde modifiée depuis sa création.';
+export const WRONG_SECRET = 'Mot de passe incorrect, ou sauvegarde modifiée depuis sa création.';
 
 function sha256(data: Buffer): string {
   return createHash('sha256').update(data).digest('hex');
@@ -65,15 +85,20 @@ function u32(value: number): Buffer {
   return buffer;
 }
 
-/** Chiffre une sauvegarde complète avec la clé dérivée du mot de passe. */
+/** Chiffre une sauvegarde complète (clé dérivée du mot de passe ou de la clé de la base). */
 export function encodeBackup(
-  header: Omit<BackupHeader, 'format' | 'cipher' | 'iv'>,
+  header: BackupHeaderInput,
   wrappingKey: Buffer,
   content: BackupContent,
 ): Buffer {
   const iv = randomBytes(12);
   const headerBytes = Buffer.from(
-    JSON.stringify({ format: 1, ...header, cipher: 'aes-256-gcm', iv: iv.toString('base64') }),
+    JSON.stringify({
+      format: 'kdf' in header ? 1 : 2,
+      ...header,
+      cipher: 'aes-256-gcm',
+      iv: iv.toString('base64'),
+    }),
     'utf8',
   );
   const prefix = Buffer.concat([MAGIC, u32(headerBytes.length), headerBytes]);
@@ -140,7 +165,7 @@ export function decodeBackup(
     decipher.setAuthTag(tag);
     plain = Buffer.concat([decipher.update(body), decipher.final()]);
   } catch {
-    throw new AppError('INVALID_CREDENTIALS', WRONG);
+    throw new AppError('INVALID_CREDENTIALS', WRONG_SECRET);
   }
   const manifestLength = plain.readUInt32BE(0);
   const manifest = manifestSchema.parse(

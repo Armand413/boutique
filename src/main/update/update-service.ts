@@ -29,7 +29,6 @@ export interface UpdateDependencies {
   currentExecutable: string;
   stagingDirectory: string;
   confirmPassword: (userId: number, password: string) => Promise<void>;
-  hasBackupPassword: () => boolean;
   /** Sauvegarde chiffrée de sécurité, faite juste avant de lancer l'installateur. */
   safetyBackup: (name: string) => Promise<void>;
 }
@@ -168,12 +167,6 @@ export class UpdateService {
       throw new AppError(
         'CONFLICT',
         'Le fichier a changé depuis sa vérification : choisissez-le de nouveau.',
-      );
-    }
-    if (!this.deps.hasBackupPassword()) {
-      throw new AppError(
-        'CONFLICT',
-        'Définissez d’abord le mot de passe des sauvegardes : la base est sauvegardée avant la mise à jour.',
       );
     }
     if (this.deps.launcher === null) {

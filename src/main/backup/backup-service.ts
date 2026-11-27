@@ -22,7 +22,13 @@ import type { FileDialogs } from '../files/file-dialogs';
 import { logger } from '../logging/logger';
 import type { ReportExecutor } from '../reports/report-executor';
 import { getSetting, setSetting } from '../settings/settings-repository';
-import { BACKUP_EXTENSION, encodeBackup, fileChecksum } from './backup-format';
+import {
+  BACKUP_EXTENSION,
+  databaseWrappingKey,
+  encodeBackup,
+  fileChecksum,
+  type BackupHeaderInput,
+} from './backup-format';
 import type { BackupSecretStore } from './backup-secret';
 
 export interface BackupDependencies {
@@ -48,7 +54,8 @@ function stamp(date: Date): string {
 
 /**
  * Sauvegardes (4.10, B.3, B.7) : copie cohérente faite par le thread en lecture seule, chiffrée
- * AES-256-GCM sous le mot de passe du propriétaire, empreinte enregistrée dans `backup_log`.
+ * AES-256-GCM, empreinte enregistrée dans `backup_log`. Le mot de passe des sauvegardes est
+ * facultatif (D101) : sans lui, la sauvegarde est chiffrée par une clé dérivée de celle de la base.
  */
 export class BackupService {
   private running = false;
@@ -144,9 +151,6 @@ export class BackupService {
   /** Sauvegarde manuelle vers un dossier, une clé USB ou un disque externe (4.10). */
   async backupNow(actor: Session): Promise<{ saved: boolean }> {
     requirePermission(actor, 'backup.manage');
-    if (!this.deps.secrets.has()) {
-      throw new AppError('CONFLICT', 'Définissez d’abord le mot de passe des sauvegardes.');
-    }
     const path = await this.deps.dialogs.saveFile({
       title: 'Enregistrer la sauvegarde',
       defaultName: `sauvegarde-${stamp(this.now())}.${BACKUP_EXTENSION}`,
@@ -164,17 +168,11 @@ export class BackupService {
 
   /**
    * Sauvegarde automatique quotidienne (4.10) : au plus une par 24 h, les `keep` dernières
-   * conservées ; puis maintenance mensuelle (`VACUUM`, E.7). Sans mot de passe : rien.
+   * conservées ; puis maintenance mensuelle (`VACUUM`, E.7). Aucun mot de passe exigé (D101).
    */
   async runAutomatic(): Promise<'done' | 'skipped' | 'failed'> {
     const { db } = this.deps;
-    if (
-      this.running ||
-      !this.deps.secrets.has() ||
-      !getSetting(db, 'backup.auto_enabled', z.boolean())
-    ) {
-      return 'skipped';
-    }
+    if (this.running || !getSetting(db, 'backup.auto_enabled', z.boolean())) return 'skipped';
     const lastAuto = this.readStatus().lastAuto;
     if (lastAuto !== null && this.now().getTime() - Date.parse(lastAuto) < DAY_MS) return 'skipped';
     this.running = true;
@@ -205,27 +203,34 @@ export class BackupService {
     const { db } = this.deps;
     const logType = kind === 'manual' ? 'manual' : 'auto';
     try {
-      const { kdf, key } = await this.deps.secrets.read();
+      const escrow = existsSync(this.deps.escrowPath)
+        ? readFileSync(this.deps.escrowPath, 'utf8')
+        : null;
+      const common = {
+        kind,
+        createdAt: this.now().toISOString(),
+        appVersion: this.deps.appVersion,
+        schemaVersion:
+          db.prepare<[], number>('SELECT max(version) FROM schema_migrations').pluck().get() ?? 1,
+        shopName: getSetting(db, 'shop.name', z.string()),
+      };
+      // Mot de passe défini : format 1 ; sinon format 2, clé dérivée de celle de la base (D101).
+      let header: BackupHeaderInput;
+      let key: Buffer;
+      if (this.deps.secrets.has()) {
+        const secret = await this.deps.secrets.read();
+        header = { ...common, kdf: secret.kdf };
+        key = secret.key;
+      } else {
+        header = { ...common, escrow };
+        key = databaseWrappingKey(this.deps.databaseKey);
+      }
       const database = await this.snapshot();
-      const file = encodeBackup(
-        {
-          kind,
-          createdAt: this.now().toISOString(),
-          appVersion: this.deps.appVersion,
-          schemaVersion:
-            db.prepare<[], number>('SELECT max(version) FROM schema_migrations').pluck().get() ?? 1,
-          shopName: getSetting(db, 'shop.name', z.string()),
-          kdf,
-        },
-        key,
-        {
-          database,
-          databaseKey: this.deps.databaseKey,
-          escrow: existsSync(this.deps.escrowPath)
-            ? readFileSync(this.deps.escrowPath, 'utf8')
-            : null,
-        },
-      );
+      const file = encodeBackup(header, key, {
+        database,
+        databaseKey: this.deps.databaseKey,
+        escrow,
+      });
       writeFileSync(`${path}.tmp`, file);
       renameSync(`${path}.tmp`, path);
       const checksum = fileChecksum(file);

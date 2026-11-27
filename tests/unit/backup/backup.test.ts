@@ -94,6 +94,70 @@ describe('format de sauvegarde', () => {
   });
 });
 
+/** Boutique installée sans mot de passe des sauvegardes (D101) ; renvoie la clé de récupération. */
+async function shopWithoutPassword(directory: string, files: { open?: string; save?: string }) {
+  const shop = newRuntime(directory, files);
+  await shop.runtime.start();
+  const services = shop.runtime.requireServices();
+  const recoveryKey = await services.setup.complete({ shopName: 'Boutique du Plateau', ...ADMIN });
+  await services.auth.login(ADMIN.username, ADMIN.password);
+  return { ...shop, admin: signedIn(services.sessions.current()), recoveryKey };
+}
+
+describe('sauvegardes sans mot de passe (D101)', () => {
+  it('sauvegarde sans mot de passe et restaure sur le même poste sans rien saisir', async () => {
+    const data = join(root, 'poste');
+    const file = join(root, 'cle-usb.bgsauv');
+    const shop = await shopWithoutPassword(data, { save: file, open: file });
+    const services = shop.runtime.requireServices();
+    expect(services.backups.status(shop.admin).passwordSet).toBe(false);
+    await expect(services.backups.backupNow(shop.admin)).resolves.toEqual({ saved: true });
+    const header = readBackupHeader(readFileSync(file));
+    expect(header).toMatchObject({ format: 2, kind: 'manual' });
+    expect(header.format === 2 && header.escrow !== null).toBe(true);
+    expect(readFileSync(file).includes(Buffer.from('SQLite format 3'))).toBe(false);
+
+    const preview = await shop.runtime.chooseBackup(shop.admin);
+    expect(preview).toMatchObject({ protection: 'database', compatible: true });
+    await expect(
+      shop.runtime.restoreBackup(
+        { token: preview?.token ?? '', password: null, currentPassword: ADMIN.password },
+        shop.admin,
+      ),
+    ).resolves.toMatchObject({ state: 'ready', shopName: 'Boutique du Plateau' });
+    const saved = readdirSync(join(data, 'sauvegardes'));
+    expect(saved.some((name) => name.startsWith('avant-restauration-'))).toBe(true);
+  });
+
+  it('restaure sur un autre poste avec la clé de récupération, et seulement avec elle', async () => {
+    const file = join(root, 'externe.bgsauv');
+    const shop = await shopWithoutPassword(join(root, 'ancien'), { save: file });
+    await shop.runtime.requireServices().backups.backupNow(shop.admin);
+
+    const fresh = newRuntime(join(root, 'neuf'), { open: file });
+    await fresh.runtime.start();
+    const restore = async (password: string | null) => {
+      const preview = await fresh.runtime.chooseBackup(null);
+      return fresh.runtime.restoreBackup(
+        { token: preview?.token ?? '', password, currentPassword: null },
+        null,
+      );
+    };
+    await expect(restore(null)).rejects.toThrow(/clé de récupération/);
+    await expect(restore('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH')).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+    });
+    await expect(restore(shop.recoveryKey)).resolves.toMatchObject({
+      state: 'ready',
+      setupCompleted: true,
+      shopName: 'Boutique du Plateau',
+    });
+    const services = fresh.runtime.requireServices();
+    await expect(services.auth.login(ADMIN.username, ADMIN.password)).resolves.toBeDefined();
+    expect(existsSync(join(root, 'neuf', 'boutique.key.recovery'))).toBe(true);
+  });
+});
+
 describe('sauvegarde et restauration', () => {
   it('sauvegarde manuellement, puis restaure sur le même poste après une copie de sécurité', async () => {
     const data = join(root, 'poste');
@@ -223,8 +287,8 @@ describe('sauvegarde et restauration', () => {
       confirmPassword: () => Promise.resolve(),
       clock: () => now,
     });
-    expect(await backups.runAutomatic()).toBe('skipped');
-    await secrets.set(BACKUP_PASSWORD);
+    // Aucun mot de passe exigé (D101) : la sauvegarde du jour se fait quand même.
+    expect(secrets.has()).toBe(false);
     expect(await backups.runAutomatic()).toBe('done');
     expect(await backups.runAutomatic()).toBe('skipped');
     for (let day = 0; day < 3; day += 1) {

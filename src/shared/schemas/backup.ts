@@ -44,6 +44,11 @@ export const backupPreviewSchema = z.strictObject({
   createdAt: z.string(),
   shopName: z.string(),
   appVersion: z.string(),
+  /**
+   * `password` : protégée par le mot de passe des sauvegardes ; `database` : sans mot de passe (D101),
+   * s'ouvre sur ce poste, ou ailleurs avec la clé de récupération.
+   */
+  protection: z.enum(['password', 'database']),
   /** Faux si la sauvegarde vient d'une version plus récente de l'application. */
   compatible: z.boolean(),
 });
@@ -51,7 +56,8 @@ export type BackupPreview = z.infer<typeof backupPreviewSchema>;
 
 export const restoreInputSchema = z.strictObject({
   token: z.string().min(1).max(64),
-  password: secret,
+  /** Mot de passe de la sauvegarde, ou clé de récupération ; null pour une sauvegarde de ce poste. */
+  password: secret.nullable(),
   /** Mot de passe de l'utilisateur connecté (restauration depuis les paramètres). */
   currentPassword: secret.nullable(),
 });

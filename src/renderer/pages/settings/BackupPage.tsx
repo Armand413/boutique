@@ -36,21 +36,13 @@ function StatusCard({
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-4">
         <CardTitle>{t('backup.status')}</CardTitle>
-        <Button disabled={!status.passwordSet || busy} onClick={onBackup}>
+        <Button disabled={busy} onClick={onBackup}>
           <HardDriveDownload aria-hidden="true" />
           {t('backup.now')}
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
-        {!status.passwordSet && (
-          <p
-            role="alert"
-            className="bg-danger-soft text-danger-soft-foreground rounded-md px-4 py-3 font-medium"
-          >
-            {t('backup.passwordMissing')}
-          </p>
-        )}
-        {status.passwordSet && status.reminderDue && (
+        {status.reminderDue && (
           <p
             role="alert"
             className="bg-warning-soft text-warning-soft-foreground rounded-md px-4 py-3 font-medium"

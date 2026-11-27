@@ -481,6 +481,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Plus de plafond de crédit** (D100, migration 0015) : vente à crédit possible pour tout client ; la dette reste
   suivie dans la fiche client et l'échéancier.
 
+- **Sauvegarde quotidienne sans mot de passe** (D101) : sauvegardes chiffrées par la clé de la base, restaurables sur
+  le poste sans rien saisir ou ailleurs avec la clé de récupération ; mot de passe des sauvegardes facultatif.
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |

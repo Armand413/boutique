@@ -224,8 +224,7 @@ function useAdminAlertsOnLogin(): void {
     if (canBackup) {
       invoke('backup:status').then(
         (status) => {
-          if (!status.passwordSet) toast.warning(translate(language, 'dashboard.backupPassword'));
-          else if (status.reminderDue)
+          if (status.reminderDue)
             toast.warning(
               translate(language, 'dashboard.backupReminder', { days: status.reminderDays }),
             );

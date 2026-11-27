@@ -132,36 +132,46 @@ export class KeyStore {
 
   /** Retrouve la clé de la base grâce à la clé de récupération ; échoue si la clé est fausse. */
   async recoverKey(recoveryKey: string): Promise<Buffer> {
-    const canonical = normalizeRecoveryKey(recoveryKey);
-    const invalid = new AppError('INVALID_CREDENTIALS', 'Clé de récupération incorrecte.');
-    if (canonical === null) throw invalid;
-    let escrow: z.infer<typeof escrowSchema>;
+    let content: string;
     try {
-      escrow = escrowSchema.parse(JSON.parse(readFileSync(this.escrowPath, 'utf8')));
+      content = readFileSync(this.escrowPath, 'utf8');
     } catch {
       throw new AppError('NOT_FOUND', 'Le fichier de séquestre de la clé est absent ou illisible.');
     }
-    const wrappingKey = await deriveKey(canonical, Buffer.from(escrow.kdf.salt, 'base64'), {
-      memoryCost: escrow.kdf.memoryCost,
-      timeCost: escrow.kdf.timeCost,
-      parallelism: escrow.kdf.parallelism,
-    });
-    try {
-      const decipher = createDecipheriv(
-        'aes-256-gcm',
-        wrappingKey,
-        Buffer.from(escrow.iv, 'base64'),
-      );
-      decipher.setAAD(ESCROW_AAD);
-      decipher.setAuthTag(Buffer.from(escrow.tag, 'base64'));
-      const key = Buffer.concat([
-        decipher.update(Buffer.from(escrow.data, 'base64')),
-        decipher.final(),
-      ]);
-      if (key.length !== DATABASE_KEY_BYTES) throw invalid;
-      return key;
-    } catch {
-      throw invalid;
-    }
+    return unwrapEscrow(content, recoveryKey);
+  }
+}
+
+/**
+ * Ouvre un séquestre (fichier `boutique.key.recovery` ou copie portée par une sauvegarde) avec la
+ * clé de récupération ; échoue si la clé est fausse ou le séquestre illisible.
+ */
+export async function unwrapEscrow(content: string, recoveryKey: string): Promise<Buffer> {
+  const canonical = normalizeRecoveryKey(recoveryKey);
+  const invalid = new AppError('INVALID_CREDENTIALS', 'Clé de récupération incorrecte.');
+  if (canonical === null) throw invalid;
+  let escrow: z.infer<typeof escrowSchema>;
+  try {
+    escrow = escrowSchema.parse(JSON.parse(content));
+  } catch {
+    throw new AppError('NOT_FOUND', 'Le fichier de séquestre de la clé est absent ou illisible.');
+  }
+  const wrappingKey = await deriveKey(canonical, Buffer.from(escrow.kdf.salt, 'base64'), {
+    memoryCost: escrow.kdf.memoryCost,
+    timeCost: escrow.kdf.timeCost,
+    parallelism: escrow.kdf.parallelism,
+  });
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', wrappingKey, Buffer.from(escrow.iv, 'base64'));
+    decipher.setAAD(ESCROW_AAD);
+    decipher.setAuthTag(Buffer.from(escrow.tag, 'base64'));
+    const key = Buffer.concat([
+      decipher.update(Buffer.from(escrow.data, 'base64')),
+      decipher.final(),
+    ]);
+    if (key.length !== DATABASE_KEY_BYTES) throw invalid;
+    return key;
+  } catch {
+    throw invalid;
   }
 }

@@ -5,7 +5,15 @@ import { AppError } from '@shared/ipc/errors';
 import type { BackupPreview } from '@shared/schemas/backup';
 import { integrityProblems, openDatabase } from '../db/connection';
 import { bundledMigrations } from '../db/migrations';
-import { decodeBackup, readBackupHeader, type BackupHeader } from './backup-format';
+import { unwrapEscrow } from '../db/keystore';
+import {
+  databaseWrappingKey,
+  decodeBackup,
+  readBackupHeader,
+  type BackupContent,
+  type BackupHeader,
+  type KdfInfo,
+} from './backup-format';
 import { deriveBackupKey } from './backup-secret';
 
 const TOKEN_TTL_MS = 15 * 60_000;
@@ -44,6 +52,7 @@ export function previewBackup(path: string, token: string): BackupPreview {
     createdAt: header.createdAt,
     shopName: header.shopName,
     appVersion: header.appVersion,
+    protection: header.format === 1 ? 'password' : 'database',
     compatible: header.schemaVersion <= latestSchemaVersion(),
   };
 }
@@ -54,17 +63,56 @@ export interface PreparedRestore {
   temporaryFile: string;
   databaseKey: Buffer;
   escrow: string | null;
-  wrappingKey: Buffer;
+  /** Secret d'une sauvegarde à mot de passe (format 1), gardé sur un poste qui n'en a pas. */
+  passwordSecret: { kdf: KdfInfo; key: Buffer } | null;
 }
 
 /**
- * Prépare une restauration sans toucher à la base courante : mot de passe, étiquette GCM,
+ * Ouvre le contenu d'une sauvegarde. Format 1 : mot de passe des sauvegardes. Format 2 (D101) : clé
+ * de la base courante (même installation), sinon clé de récupération appliquée au séquestre de
+ * l'en-tête (autre poste, Windows réinstallé).
+ */
+async function openContent(
+  file: Buffer,
+  header: BackupHeader,
+  secret: string | null,
+  currentKey: Buffer | null,
+): Promise<BackupContent & { passwordSecret: PreparedRestore['passwordSecret'] }> {
+  if (header.format === 1) {
+    if (secret === null) {
+      throw new AppError('VALIDATION_ERROR', 'Saisissez le mot de passe de cette sauvegarde.');
+    }
+    const key = await deriveBackupKey(secret, header.kdf);
+    return { ...decodeBackup(file, key), passwordSecret: { kdf: header.kdf, key } };
+  }
+  if (currentKey !== null) {
+    try {
+      return { ...decodeBackup(file, databaseWrappingKey(currentKey)), passwordSecret: null };
+    } catch (error) {
+      if (!(error instanceof AppError) || error.code !== 'INVALID_CREDENTIALS') throw error;
+    }
+  }
+  if (secret === null || header.escrow === null) {
+    throw new AppError(
+      'INVALID_CREDENTIALS',
+      header.escrow === null
+        ? 'Cette sauvegarde vient d’une autre installation et ne porte pas de séquestre : elle ne peut pas être ouverte ici.'
+        : 'Cette sauvegarde vient d’une autre installation : saisissez la clé de récupération de la boutique.',
+    );
+  }
+  const databaseKey = await unwrapEscrow(header.escrow, secret);
+  return { ...decodeBackup(file, databaseWrappingKey(databaseKey)), passwordSecret: null };
+}
+
+/**
+ * Prépare une restauration sans toucher à la base courante : secret, étiquette GCM,
  * empreinte, version du schéma, puis ouverture et `integrity_check` de la copie (B.3, B.8).
  */
 export async function prepareRestore(
   path: string,
-  password: string,
+  secret: string | null,
   dataDirectory: string,
+  currentKey: Buffer | null,
 ): Promise<PreparedRestore> {
   const file = readFileSync(path);
   const header = readBackupHeader(file);
@@ -74,8 +122,7 @@ export async function prepareRestore(
       'Cette sauvegarde vient d’une version plus récente de l’application : mettez-la à jour d’abord.',
     );
   }
-  const wrappingKey = await deriveBackupKey(password, header.kdf);
-  const content = decodeBackup(file, wrappingKey);
+  const content = await openContent(file, header, secret, currentKey);
   const temporaryFile = join(dataDirectory, `restauration-${randomBytes(6).toString('hex')}.db`);
   writeFileSync(temporaryFile, content.database, { mode: 0o600 });
   try {
@@ -99,6 +146,6 @@ export async function prepareRestore(
     temporaryFile,
     databaseKey: content.databaseKey,
     escrow: content.escrow,
-    wrappingKey,
+    passwordSecret: content.passwordSecret,
   };
 }

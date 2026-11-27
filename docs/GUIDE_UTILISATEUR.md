@@ -82,8 +82,8 @@ boutique (voir [16](#16-sauvegarde-et-restauration)).
 
 Après l'installation, pensez à :
 
-1. définir le **mot de passe des sauvegardes** (Paramètres › Sauvegardes) : sans lui, les sauvegardes automatiques
-   sont arrêtées et un rappel s'affiche ;
+1. garder la **clé de récupération** en lieu sûr : elle permet aussi de restaurer une sauvegarde sur un autre
+   ordinateur. Les sauvegardes automatiques fonctionnent dès l'installation, sans rien régler ;
 2. remplir les **informations de la boutique** (Paramètres › Boutique) : elles s'impriment sur les tickets et les
    factures ;
 3. créer les comptes des **vendeurs** et du **gérant** (Utilisateurs) ;
@@ -400,16 +400,18 @@ les marges n'apparaissent jamais dans les rapports ni les exports d'un vendeur.
 
 ![Sauvegardes](images/sauvegardes.png)
 
-- **Mot de passe des sauvegardes** : à définir une fois. Il chiffre chaque sauvegarde. **Notez-le avec la clé de
-  récupération** : sans lui, une sauvegarde ne peut pas être restaurée.
-- **Sauvegarde automatique** : une par jour (vérifiée au démarrage puis toutes les heures), les 7 dernières gardées
-  (réglable), dans `donnees\sauvegardes\auto`.
+- **Sauvegarde automatique** : **une par jour, sans rien à faire et sans mot de passe** (vérifiée au démarrage puis
+  toutes les heures), les 7 dernières gardées (réglable), dans `donnees\sauvegardes\auto`. Chaque sauvegarde est
+  chiffrée : personne ne peut la lire sans cet ordinateur ou sans la clé de récupération.
+- **Mot de passe des sauvegardes** (facultatif) : si vous en définissez un, les sauvegardes suivantes se restaurent
+  avec ce mot de passe sur n'importe quel ordinateur. Notez-le alors avec la clé de récupération.
 - **Sauvegarder maintenant** : choisissez une clé USB ou un disque externe. Un rappel s'affiche si aucune copie
   externe n'a été faite depuis plusieurs jours.
 - **Règle 3-2-1** conseillée : 3 copies, sur 2 supports différents, dont 1 hors de la boutique (une clé USB emportée
   le soir, par exemple).
-- **Restaurer** : choisissez le fichier `.bgsauv`, saisissez son mot de passe et votre mot de passe de connexion. Le
-  fichier est entièrement vérifié avant de toucher à la base actuelle ; une copie de sécurité de la base actuelle est
+- **Restaurer** : choisissez le fichier `.bgsauv` et saisissez votre mot de passe de connexion. Une sauvegarde de cet
+  ordinateur ne demande rien d'autre ; une sauvegarde venue d'une autre installation demande la **clé de
+  récupération** (ou son mot de passe, si elle en a un). Le fichier est entièrement vérifié avant de toucher à la base actuelle ; une copie de sécurité de la base actuelle est
   faite d'abord, et la base remplacée est mise de côté (jamais effacée). Reconnectez-vous ensuite avec les comptes de
   la sauvegarde.
 
@@ -428,7 +430,7 @@ Votre prestataire vous remet le programme d'installation de la nouvelle version,
    accepté. Un fichier non signé n'est proposé que si l'application elle-même ne l'est pas, et après votre
    confirmation explicite. Une signature invalide est toujours refusée.
 4. Saisissez votre mot de passe et cliquez sur **Installer la mise à jour**. Une sauvegarde chiffrée de la base est
-   faite (il faut donc avoir défini le mot de passe des sauvegardes), puis l'application se ferme et l'assistant
+   faite, puis l'application se ferme et l'assistant
    d'installation s'ouvre. Vos données sont conservées.
 
 Vous pouvez aussi simplement lancer le nouveau setup.exe, application fermée.

@@ -18,8 +18,6 @@ export const reportsFr = {
   'dashboard.sensitive': 'Activités sensibles (7 jours)',
   'dashboard.backupReminder':
     'Aucune sauvegarde externe depuis {days} jours : faites une copie sur une clé USB ou un disque.',
-  'dashboard.backupPassword':
-    'Les sauvegardes automatiques sont arrêtées : définissez leur mot de passe.',
   'dashboard.backupOpen': 'Ouvrir les sauvegardes',
   'alert.sensitive': '{count} activité(s) sensible(s) ces 7 derniers jours.',
   'dashboard.latestSales': 'Dernières ventes',

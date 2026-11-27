@@ -42,7 +42,6 @@ async function openSection(page: Page, name: string): Promise<void> {
 
 async function setBackupPassword(page: Page): Promise<void> {
   await openSection(page, 'Sauvegardes');
-  await expect(page.getByText('Aucun mot de passe : les sauvegardes sont arrêtées.')).toBeVisible();
   await page.getByLabel('Votre mot de passe de connexion').fill(ADMIN.password);
   await page.getByLabel('Nouveau mot de passe des sauvegardes').fill(BACKUP_PASSWORD);
   await page.getByLabel('Confirmez le mot de passe des sauvegardes').fill(BACKUP_PASSWORD);
@@ -58,11 +57,13 @@ async function backupTo(app: LaunchedApp, file: string): Promise<void> {
   expect(existsSync(file)).toBe(true);
 }
 
-async function restoreFrom(page: Page, withSession: boolean): Promise<void> {
+/** `withPassword` : sauvegarde protégée par le mot de passe des sauvegardes (sinon, rien à saisir). */
+async function restoreFrom(page: Page, withSession: boolean, withPassword = true): Promise<void> {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Choisir le fichier de sauvegarde' }).click();
   await expect(dialog.getByText(/Sauvegarde du .* · Boutique du Plateau/)).toBeVisible();
-  await dialog.getByLabel('Mot de passe de la sauvegarde').fill(BACKUP_PASSWORD);
+  if (withPassword) await dialog.getByLabel('Mot de passe de la sauvegarde').fill(BACKUP_PASSWORD);
+  else await expect(dialog.getByLabel('Clé de récupération (seulement si demandée)')).toBeVisible();
   if (withSession) await dialog.getByLabel('Votre mot de passe de connexion').fill(ADMIN.password);
   await checkAccessibility(page, 'Restauration');
   await dialog.getByRole('button', { name: 'Restaurer', exact: true }).click();
@@ -164,9 +165,10 @@ test('paramètres : identité, devise et factures, taxes, impression et sécurit
   expect(invoice).toMatch(/^BTQ-\d{4}-000001$/);
 });
 
-test('sauvegarde externe puis restauration depuis les paramètres', async () => {
+test('sauvegarde sans mot de passe puis restauration depuis les paramètres (D101)', async () => {
   const { page } = launched;
-  await setBackupPassword(page);
+  await openSection(page, 'Sauvegardes');
+  await expect(page.getByText('Mot de passe des sauvegardes (facultatif)')).toBeVisible();
   await checkAccessibility(page, 'Sauvegardes');
   const file = join(launched.userData, 'cle-usb.bgsauv');
   await backupTo(launched, file);
@@ -181,7 +183,7 @@ test('sauvegarde externe puis restauration depuis les paramètres', async () => 
   await openSection(page, 'Sauvegardes');
   await stubFileDialogs(launched.app, { open: file });
   await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click();
-  await restoreFrom(page, true);
+  await restoreFrom(page, true, false);
   await login(page, ADMIN.username, ADMIN.password);
   await expect(nav(page)).toBeVisible();
   await openSection(page, 'Boutique');

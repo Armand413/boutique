@@ -155,17 +155,13 @@ function BackupReminder() {
   const { state } = useRemote(loader);
   if (state.status !== 'ready' || state.data === null) return null;
   const status = state.data;
-  if (status.passwordSet && !status.reminderDue) return null;
+  if (!status.reminderDue) return null;
   return (
     <div
       role="alert"
       className="bg-warning-soft text-warning-soft-foreground flex flex-wrap items-center justify-between gap-4 rounded-md px-4 py-3 text-sm font-medium"
     >
-      <span>
-        {status.passwordSet
-          ? t('dashboard.backupReminder', { days: status.reminderDays })
-          : t('dashboard.backupPassword')}
-      </span>
+      <span>{t('dashboard.backupReminder', { days: status.reminderDays })}</span>
       <Button size="sm" variant="secondary" onClick={() => navigate('settings.backup')}>
         {t('dashboard.backupOpen')}
       </Button>

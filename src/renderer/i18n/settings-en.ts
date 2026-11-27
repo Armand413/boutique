@@ -88,7 +88,6 @@ export const settingsEn: Readonly<Record<keyof typeof settingsFr, string>> = {
   'security.invalidNumber': 'Enter a valid number.',
 
   'backup.status': 'Backup status',
-  'backup.passwordMissing': 'No password: backups are stopped.',
   'backup.lastAuto': 'Last automatic backup: {date}',
   'backup.lastManual': 'Last external copy: {date}',
   'backup.never': 'never',
@@ -97,9 +96,9 @@ export const settingsEn: Readonly<Record<keyof typeof settingsFr, string>> = {
   'backup.folder': 'Automatic copies: {folder}',
   'backup.now': 'Back up now',
   'backup.done': 'Backup saved.',
-  'backup.password': 'Backup password',
+  'backup.password': 'Backup password (optional)',
   'backup.passwordHint':
-    'It encrypts every backup. Without it, no restore is possible: write it down and keep it outside the shop.',
+    'Backups are encrypted and made every day, without a password: they restore on this computer, or on another one with the recovery key. A password also lets you restore them elsewhere without the key: write it down carefully.',
   'backup.passwordSet': 'Password set.',
   'backup.currentPassword': 'Your sign-in password',
   'backup.newPassword': 'New backup password',
@@ -137,6 +136,9 @@ export const settingsEn: Readonly<Record<keyof typeof settingsFr, string>> = {
   'restore.incompatible':
     'This backup comes from a newer version: update the application before restoring it.',
   'restore.password': 'Backup password',
+  'restore.recoveryKey': 'Recovery key (only if asked)',
+  'restore.recoveryKeyHint':
+    'Not needed for a backup of this computer. For a backup from another installation, enter the shop recovery key.',
   'restore.currentPassword': 'Your sign-in password',
   'restore.warning': 'All sessions will be closed. Then sign in with an account from the backup.',
   'restore.confirm': 'Restore',

@@ -55,7 +55,7 @@ export function RestoreDialog({
     setError(null);
     const input = {
       token: preview.token,
-      password,
+      password: password.trim() === '' ? null : password,
       currentPassword: mode === 'settings' ? current : null,
     };
     try {
@@ -70,10 +70,12 @@ export function RestoreDialog({
     }
     setBusy(false);
   };
+  // Sauvegarde sans mot de passe (D101) : la clé de récupération n'est demandée que hors de ce poste.
+  const needsSecret = preview?.protection === 'password';
   const ready =
     preview !== null &&
     preview.compatible &&
-    password !== '' &&
+    (!needsSecret || password !== '') &&
     (mode === 'system' || current !== '');
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -110,7 +112,8 @@ export function RestoreDialog({
         {preview !== null && preview.compatible && (
           <>
             <SecretField
-              label={t('restore.password')}
+              label={needsSecret ? t('restore.password') : t('restore.recoveryKey')}
+              {...(needsSecret ? {} : { hint: t('restore.recoveryKeyHint') })}
               autoComplete="off"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

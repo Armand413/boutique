@@ -156,9 +156,9 @@ test('se navigue entièrement au clavier : lien d’évitement et palette Ctrl+K
   // L'administrateur reçoit à la connexion le rappel des sauvegardes : on le ferme d'abord, sinon
   // la notification, arrivée par-dessus la palette, prendrait la touche Échap.
   const notifications = page.getByRole('region', { name: /Notifications/ });
-  await expect(notifications.getByText(/sauvegardes automatiques sont arrêtées/)).toBeVisible();
+  await expect(notifications.getByText(/Aucune sauvegarde externe depuis/)).toBeVisible();
   await notifications.getByRole('button', { name: 'Fermer' }).click();
-  await expect(notifications.getByText(/sauvegardes automatiques sont arrêtées/)).toHaveCount(0);
+  await expect(notifications.getByText(/Aucune sauvegarde externe depuis/)).toHaveCount(0);
   // Point de départ de la navigation au clavier : le début du document.
   await page.evaluate(() => {
     document.body.tabIndex = -1;

@@ -230,21 +230,16 @@ export class AppRuntime {
         throw new AppError('VALIDATION_ERROR', 'Saisissez votre mot de passe pour confirmer.');
       }
       await services.auth.confirmPassword(actor.userId, input.currentPassword);
-      if (!this.backupSecrets.has()) {
-        throw new AppError(
-          'CONFLICT',
-          'Définissez d’abord le mot de passe des sauvegardes : la base actuelle sera sauvegardée avant d’être remplacée.',
-        );
-      }
     }
     const prepared = await prepareRestore(
       this.restoreTokens.take(input.token),
       input.password,
       this.options.dataDirectory,
+      await this.currentDatabaseKey(),
     );
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
     try {
-      if (services !== null && this.backupSecrets.has()) {
+      if (services !== null) {
         await services.backups.createBackup(
           'safety',
           join(this.backupDirectory, `avant-restauration-${stamp}.${BACKUP_EXTENSION}`),
@@ -259,8 +254,8 @@ export class AppRuntime {
     }
     await this.keyStore.saveKey(prepared.databaseKey);
     if (prepared.escrow !== null) this.keyStore.restoreEscrow(prepared.escrow);
-    if (!this.backupSecrets.has()) {
-      await this.backupSecrets.adopt(prepared.header.kdf, prepared.wrappingKey);
+    if (prepared.passwordSecret !== null && !this.backupSecrets.has()) {
+      await this.backupSecrets.adopt(prepared.passwordSecret.kdf, prepared.passwordSecret.key);
     }
     this.status = this.prepare(
       openDatabase(this.databaseFile, prepared.databaseKey),
@@ -285,6 +280,16 @@ export class AppRuntime {
   async runAutomaticBackup(): Promise<void> {
     if (this.services === null || this.restoreOpenToAll()) return;
     await this.services.backups.runAutomatic();
+  }
+
+  /** Clé de la base de ce poste, si elle est lisible (sauvegardes sans mot de passe, D101). */
+  private async currentDatabaseKey(): Promise<Buffer | null> {
+    if (!this.keyStore.hasKey()) return null;
+    try {
+      return await this.keyStore.readKey();
+    } catch {
+      return null;
+    }
   }
 
   private assertRestoreAllowed(actor: Session | null): void {
@@ -510,7 +515,6 @@ export class AppRuntime {
       currentExecutable: updates?.currentExecutable ?? process.execPath,
       stagingDirectory: join(this.options.dataDirectory, 'mise-a-jour'),
       confirmPassword: (userId, password) => auth.confirmPassword(userId, password),
-      hasBackupPassword: () => this.backupSecrets.has(),
       safetyBackup: async (name) => {
         const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
         await backups.createBackup(

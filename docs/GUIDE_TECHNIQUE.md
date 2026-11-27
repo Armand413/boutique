@@ -190,7 +190,8 @@ la base a été migrée (une version ne lit pas une base d'un schéma plus réce
 | Préférences du poste   | `preferences.json` (thème, taille du texte, langue)                                                           |
 
 **Changement d'ordinateur** : installer l'application sur le nouveau poste, puis restaurer une sauvegarde `.bgsauv`
-depuis l'écran de bienvenue (mot de passe des sauvegardes exigé). La clé DPAPI ne se transporte pas d'un compte
+depuis l'écran de bienvenue (clé de récupération, ou mot de passe des sauvegardes pour une sauvegarde qui en a un,
+D101). La clé DPAPI ne se transporte pas d'un compte
 Windows à l'autre : c'est la sauvegarde (qui contient la clé de la base) ou la clé de récupération qui permet de
 rouvrir les données.
 

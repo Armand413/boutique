@@ -89,7 +89,6 @@ export const settingsFr = {
   'security.invalidNumber': 'Saisissez un nombre valide.',
 
   'backup.status': 'État des sauvegardes',
-  'backup.passwordMissing': 'Aucun mot de passe : les sauvegardes sont arrêtées.',
   'backup.lastAuto': 'Dernière sauvegarde automatique : {date}',
   'backup.lastManual': 'Dernière copie externe : {date}',
   'backup.never': 'jamais',
@@ -98,9 +97,9 @@ export const settingsFr = {
   'backup.folder': 'Copies automatiques : {folder}',
   'backup.now': 'Sauvegarder maintenant',
   'backup.done': 'Sauvegarde enregistrée.',
-  'backup.password': 'Mot de passe des sauvegardes',
+  'backup.password': 'Mot de passe des sauvegardes (facultatif)',
   'backup.passwordHint':
-    'Il chiffre chaque sauvegarde. Sans lui, aucune restauration n’est possible : notez-le et gardez-le hors de la boutique.',
+    'Les sauvegardes sont chiffrées et faites chaque jour, sans mot de passe : elles se restaurent sur cet ordinateur, ou sur un autre avec la clé de récupération. Un mot de passe permet en plus de les restaurer ailleurs sans la clé : notez-le alors avec soin.',
   'backup.passwordSet': 'Mot de passe défini.',
   'backup.currentPassword': 'Votre mot de passe de connexion',
   'backup.newPassword': 'Nouveau mot de passe des sauvegardes',
@@ -138,6 +137,9 @@ export const settingsFr = {
   'restore.incompatible':
     'Cette sauvegarde vient d’une version plus récente : mettez l’application à jour avant de la restaurer.',
   'restore.password': 'Mot de passe de la sauvegarde',
+  'restore.recoveryKey': 'Clé de récupération (seulement si demandée)',
+  'restore.recoveryKeyHint':
+    'Inutile pour une sauvegarde de cet ordinateur. Pour une sauvegarde venue d’une autre installation, saisissez la clé de récupération de la boutique.',
   'restore.currentPassword': 'Votre mot de passe de connexion',
   'restore.warning':
     'Toutes les sessions seront fermées. Reconnectez-vous ensuite avec un compte de la sauvegarde.',

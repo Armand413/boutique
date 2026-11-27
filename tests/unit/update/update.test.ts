@@ -159,7 +159,7 @@ describe('mise à jour depuis un setup.exe', () => {
     ).toBe(1);
   });
 
-  it('refuse sans mot de passe correct, sans mot de passe des sauvegardes, ou une version refusée', async () => {
+  it('refuse sans mot de passe correct ou une version refusée', async () => {
     const { updates } = runtime.requireServices();
     let preview = await updates.choose(admin());
     await expect(
@@ -169,15 +169,6 @@ describe('mise à jour depuis un setup.exe', () => {
         acceptUnsigned: true,
       }),
     ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
-    preview = await updates.choose(admin());
-    await expect(
-      updates.install(admin(), {
-        token: preview?.token ?? '',
-        currentPassword: ADMIN.password,
-        acceptUnsigned: true,
-      }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
-    await withBackupPassword();
     inspected = info({ productVersion: '1.0.0' });
     preview = await updates.choose(admin());
     expect(preview?.verdict).toBe('refused');
