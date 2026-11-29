@@ -106,6 +106,9 @@ export const catalogEn: Readonly<Record<keyof typeof catalogFr, string>> = {
   'product.form.descriptionField': 'Description',
   'product.form.attributes': 'Technical specifications',
   'product.form.noAttributes': 'No specification is defined for this category.',
+  'product.form.initialStock': 'Quantity in stock',
+  'product.form.initialStockHint':
+    'Number of items received, put in stock at the shop as soon as the product is created. Leave empty if none yet.',
   'product.form.firstVariant': 'First variant',
   'product.form.firstVariantHint':
     'Other variants (colour, capacity, condition) can be added from the sheet.',
@@ -226,7 +229,7 @@ export const catalogEn: Readonly<Record<keyof typeof catalogFr, string>> = {
 
   'import.title': 'Import products',
   'import.description':
-    'Excel (.xlsx) or CSV file. Required columns: Nom, Catégorie, Type, Prix de vente. Rows sharing name, brand, category and model become variants.',
+    'Excel (.xlsx) or CSV file. Required columns: Nom, Catégorie, Type, Prix de vente. Rows sharing name, brand, category and model become variants. Optional “Quantité” column: put in stock at the shop on import.',
   'import.templateHint':
     'To get a template, export the catalogue: the exported file can be imported as is.',
   'import.choose': 'Choose a file',

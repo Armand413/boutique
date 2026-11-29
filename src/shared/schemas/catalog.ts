@@ -187,8 +187,11 @@ const minBelowSaleIssue = {
   message: 'Le prix minimum ne peut pas dépasser le prix de vente.',
 };
 
+/** Quantité mise en stock à la création de la variante (D102) : entrée au magasin par défaut. */
+export const initialStockSchema = z.number().int().min(0).max(1_000_000);
+
 export const variantInputSchema = z
-  .strictObject(variantFields)
+  .strictObject({ ...variantFields, initialStock: initialStockSchema.optional() })
   .refine(minBelowSale, minBelowSaleIssue);
 export type VariantInput = z.infer<typeof variantInputSchema>;
 

@@ -1,6 +1,11 @@
 import { useMemo } from 'react';
 import { Controller, useForm, useWatch, type UseFormSetValue } from 'react-hook-form';
-import { coerceTrackingMode, type ProductType, type TrackingMode } from '@shared/catalog/constants';
+import {
+  coerceTrackingMode,
+  isStockedType,
+  type ProductType,
+  type TrackingMode,
+} from '@shared/catalog/constants';
 import { effectiveAttributes } from '@shared/catalog/tree';
 import type {
   AttributeDefinition,
@@ -47,6 +52,8 @@ interface ProductValues extends VariantValues {
   description: string;
   /** Caractéristiques, par identifiant d'attribut : texte saisi, ou 'yes' / 'no'. */
   attributes: Record<string, string>;
+  /** Quantité mise en stock à la création (D102). */
+  initialStock: string;
 }
 
 const NONE = 'none';
@@ -75,6 +82,7 @@ function initialValues(
       weightKg: product.weightKg === null ? '' : String(product.weightKg).replace('.', ','),
       description: product.description ?? '',
       attributes,
+      initialStock: '',
     };
   }
   const family = references.categories.find(
@@ -94,6 +102,7 @@ function initialValues(
     weightKg: '',
     description: '',
     attributes: {},
+    initialStock: '',
   };
 }
 
@@ -191,6 +200,7 @@ export function ProductFormDialog({
 }: ProductFormDialogProps) {
   const t = useT();
   const canSeeCost = useCan('cost.view');
+  const canStock = useCan('stock.adjust');
   const { error, run } = useSubmit();
   const { register, handleSubmit, control, formState, setValue, setError, clearErrors } =
     useForm<ProductValues>({
@@ -263,6 +273,13 @@ export function ProductFormDialog({
       product === null
         ? variantInput(t, values, canSeeCost, (name, message) => setError(name, { message }))
         : null;
+    // Quantité de départ (D102) : seulement à la création d'un article qui a un stock propre.
+    const withStock = product === null && canStock && isStockedType(values.productType);
+    const initialStock = withStock ? parseOptionalInt(values.initialStock) : null;
+    if (initialStock === undefined) {
+      setError('initialStock', { message: t('product.form.invalidNumber') });
+      valid = false;
+    }
     if (!valid || variant === undefined) return;
     const fields = {
       name: values.name,
@@ -284,7 +301,8 @@ export function ProductFormDialog({
         product === null
           ? await invoke('products:create', {
               ...fields,
-              variants: variant === null ? [] : [variant],
+              variants:
+                variant === null ? [] : [{ ...variant, ...(initialStock ? { initialStock } : {}) }],
             })
           : await invoke('products:update', { id: product.id, ...fields });
       savedId = saved.id;
@@ -432,6 +450,16 @@ export function ProductFormDialog({
                   {t('product.form.firstVariantHint')}
                 </p>
               </div>
+              {canStock && isStockedType(productType) && (
+                <TextField
+                  label={t('product.form.initialStock')}
+                  hint={t('product.form.initialStockHint')}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  error={formState.errors.initialStock?.message}
+                  {...register('initialStock')}
+                />
+              )}
               <Controller
                 control={control}
                 name="condition"

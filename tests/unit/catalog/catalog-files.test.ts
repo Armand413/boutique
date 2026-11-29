@@ -150,6 +150,36 @@ describe('import et export du catalogue', () => {
     ).toBe(1);
   });
 
+  it('met en stock la colonne facultative « Quantité » à l’import (D102)', async () => {
+    const admin = h.as('admin');
+    h.dialogs.open = await writeWorkbook('quantites.xlsx', [
+      [...HEADER, 'Quantité'],
+      ['Redmi 13', 'Xiaomi', 'Téléphonie', 'Téléphone', 'RN13-N', 'Noir', 128, 95000, 80000, 4],
+      ['Redmi 13', 'Xiaomi', 'Téléphonie', 'Téléphone', 'RN13-B', 'Bleu', 128, 95000, 80000, ''],
+      ['Câble', '', 'Téléphonie', 'Accessoire', 'CAB-1', '', '', 1500, 700, 30],
+    ]);
+    const analysis = await h.files.analyzeImport(admin);
+    expect(analysis.errors).toEqual([]);
+    h.files.commitImport(admin, analysis.token ?? '');
+    const rows = h.products.search(admin, {
+      status: 'active',
+      sort: 'name',
+      offset: 0,
+      limit: 10,
+    }).rows;
+    expect(rows.map((r) => [r.sku, r.stock])).toEqual([
+      ['CAB-1', 30],
+      ['RN13-N', 4],
+      ['RN13-B', 0],
+    ]);
+    h.dialogs.open = await writeWorkbook('quantite-invalide.xlsx', [
+      [...HEADER, 'Quantité'],
+      ['Pochette', '', 'Téléphonie', 'Accessoire', 'POC-1', '', '', 1000, 500, -2],
+    ]);
+    const invalid = await h.files.analyzeImport(admin);
+    expect(invalid.errors).toEqual([{ row: 2, message: 'Quantité : nombre entier attendu.' }]);
+  });
+
   it('refuse tout le fichier si une référence existe déjà', async () => {
     const admin = h.as('admin');
     h.products.create(

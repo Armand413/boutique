@@ -66,6 +66,33 @@ describe('création et modification des produits', () => {
     expect(audit).toEqual(['product.created']);
   });
 
+  it('met en stock la quantité saisie à la création, au magasin par défaut (D102)', () => {
+    const manager = h.as('manager');
+    const cable = h.products.create(
+      manager,
+      productInput(h.family('Téléphonie'), {
+        variants: [variant({ salePrice: 2500, costPrice: 1200, initialStock: 15 })],
+      }),
+    );
+    const [created] = cable.variants;
+    expect(created).toMatchObject({ stockTotal: 15, costPrice: 1200, avgCost: 1200 });
+    expect(
+      h.test.db
+        .prepare(
+          `SELECT m.movement_type AS type, m.quantity_delta AS quantity, l.is_default AS isDefault
+           FROM stock_movements m JOIN stock_locations l ON l.id = m.location_id WHERE m.variant_id = ?`,
+        )
+        .all(created?.id),
+    ).toEqual([{ type: 'purchase', quantity: 15, isDefault: 1 }]);
+    const service = productInput(h.family('Énergie solaire'), {
+      name: 'Installation',
+      productType: 'service',
+      variants: [variant({ initialStock: 2 })],
+    });
+    expect(() => h.products.create(manager, service)).toThrow(/pas de stock propre/);
+    expect(h.products.search(manager, { ...ALL, query: 'Installation' }).total).toBe(0);
+  });
+
   it('refuse la création à un vendeur, et à une session ouverte par PIN', () => {
     const input = phoneInput(h.family('Téléphonie'));
     expect(() => h.products.create(h.as('seller'), input)).toThrow(/droit/);

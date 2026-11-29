@@ -253,12 +253,16 @@ caractéristiques de la catégorie affinent encore la liste.
 - **Type** : téléphone, accessoire, électronique, électroménager, solaire, pièce détachée, service ou kit.
 - **Variantes** : couleur, stockage, RAM, état (neuf, reconditionné, occasion), code-barres, référence, prix de vente
   et prix minimum. Chaque variante a son propre stock.
+- **Quantité en stock** : à la création d'un produit, saisissez directement le nombre d'articles reçus ; ils entrent
+  au magasin (emplacement par défaut) au prix d'achat indiqué, sans passer par le menu Stock. Laissez vide s'il n'y en
+  a pas encore. Pour les arrivages suivants, utilisez **Stock › Entrée de marchandise**.
 - **Kits** : composants et quantités. La fiche compare le prix du kit à la somme des composants.
 - **Archiver** un produit le retire de la vente sans effacer son historique. Il peut être restauré.
 
 ### Importer et exporter
 
-**Produits › Importer** lit un fichier Excel ou CSV avec les colonnes : Nom, Marque, Catégorie, Type, Modèle,
+**Produits › Importer** lit un fichier Excel ou CSV. Une colonne facultative **Quantité** met chaque article en stock
+au magasin dès l'import. Colonnes : Nom, Marque, Catégorie, Type, Modèle,
 Description, Taxe, Seuil d'alerte, Garantie (mois), Poids (kg), Référence, Code-barres, Couleur, Stockage (Go),
 RAM (Go), État, Prix de vente, Prix minimum, Prix d'achat, plus une colonne `attr:<code>` par caractéristique. Le plus
 simple : **exportez** d'abord le catalogue pour obtenir un modèle. L'import montre l'analyse ligne par ligne avant

@@ -58,6 +58,8 @@ import {
   listTaxRates,
 } from './reference-repository';
 import { toAppError } from '../db/errors';
+import { defaultLocation } from '../sales/cart';
+import { applyMovement } from '../stock/movements';
 import type { ParsedProduct } from './catalog-io';
 
 type ProductInput = Omit<CreateProductInput, 'variants'>;
@@ -380,10 +382,51 @@ export class ProductService {
   }
 
   /** Ajoute une variante dans la transaction en cours ; renvoie sa référence. */
-  addVariant(actor: Session, productId: number, variant: VariantInput): string {
+  addVariant(
+    actor: Session,
+    productId: number,
+    variant: Omit<VariantInput, 'initialStock'> & { initialStock?: number | undefined },
+  ): string {
     const fields = this.variantFields(actor, productId, variant, null);
-    insertVariant(this.db, productId, fields, actor.userId);
+    const variantId = insertVariant(this.db, productId, fields, actor.userId);
+    this.addInitialStock(actor, productId, variantId, fields.costPrice, variant.initialStock ?? 0);
     return fields.sku;
+  }
+
+  /**
+   * Stock de départ saisi avec le produit (D102) : une entrée (achat) au magasin par défaut, par
+   * l'unique fonction de mouvement, dans la transaction de la création. Le coût d'achat de la
+   * variante devient son coût moyen.
+   */
+  private addInitialStock(
+    actor: Session,
+    productId: number,
+    variantId: number,
+    unitCost: number,
+    quantity: number,
+  ): void {
+    if (quantity === 0) return;
+    requirePermission(actor, 'stock.adjust');
+    const product = this.existingProduct(productId);
+    if (!isStockedType(product.productType)) {
+      throw new AppError('VALIDATION_ERROR', 'Un service ou un kit n’a pas de stock propre.');
+    }
+    if (product.trackingMode !== 'none') {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        'Un article suivi à l’unité entre en stock par une entrée de marchandise, unité par unité.',
+      );
+    }
+    applyMovement(this.db, {
+      variantId,
+      locationId: defaultLocation(this.db),
+      type: 'purchase',
+      quantityDelta: quantity,
+      unitCost,
+      userId: actor.userId,
+      reason: 'Stock initial saisi à la création du produit',
+      reference: null,
+    });
   }
 
   private variantFields(

@@ -484,6 +484,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Sauvegarde quotidienne sans mot de passe** (D101) : sauvegardes chiffrées par la clé de la base, restaurables sur
   le poste sans rien saisir ou ailleurs avec la clé de récupération ; mot de passe des sauvegardes facultatif.
 
+- **Quantité à la création d'un produit** (D102) : champ « Quantité en stock » dans le formulaire et colonne
+  « Quantité » à l'import, mises en stock au magasin par défaut.
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |

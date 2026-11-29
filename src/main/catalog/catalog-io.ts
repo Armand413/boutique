@@ -39,6 +39,12 @@ export const COLUMNS = {
 } as const;
 type ColumnKey = keyof typeof COLUMNS;
 
+/**
+ * Colonne facultative, lue à l'import seulement (D102) : quantité mise en stock au magasin par défaut
+ * à la création de la variante. L'export ne la produit pas (le stock se lit dans Stock).
+ */
+export const QUANTITY_COLUMN = 'Quantité';
+
 /** Colonne de caractéristique : « attr:code » (code de l'attribut, unique par famille). */
 export const ATTRIBUTE_COLUMN_PREFIX = 'attr:';
 
@@ -222,13 +228,14 @@ function findCategory(categories: readonly Category[], text: string): Category {
 function integer(
   text: string,
   label: string,
-  options: { min?: number; positive?: boolean } = {},
+  options: { min?: number; max?: number; positive?: boolean } = {},
 ): number | null {
   if (text === '') return null;
   const value = Number(text.replace(/[\s\u00a0\u202f]/g, ''));
   if (
     !Number.isInteger(value) ||
     value < (options.min ?? 0) ||
+    value > (options.max ?? Number.MAX_SAFE_INTEGER) ||
     (options.positive === true && value <= 0)
   ) {
     throw new RowError(`${label} : nombre entier attendu`);
@@ -293,6 +300,7 @@ export function parseCatalogRows(rows: readonly string[][], context: ImportConte
       ],
     };
   }
+  const quantityIndex = index.get(fold(QUANTITY_COLUMN));
   const attributeColumns = header.flatMap((title, position) =>
     title.toLowerCase().startsWith(ATTRIBUTE_COLUMN_PREFIX)
       ? [{ code: title.slice(ATTRIBUTE_COLUMN_PREFIX.length).trim().toLowerCase(), position }]
@@ -307,6 +315,10 @@ export function parseCatalogRows(rows: readonly string[][], context: ImportConte
       const key = productKey(cell);
       const existing = byKey.get(key);
       const variant = parseVariant(cell, context);
+      const quantity = integer(values[quantityIndex ?? -1] ?? '', QUANTITY_COLUMN, {
+        max: 1_000_000,
+      });
+      if (quantity !== null && quantity > 0) variant.initialStock = quantity;
       if (existing !== undefined) {
         existing.input.variants.push(variant);
         return;

@@ -105,6 +105,9 @@ export const catalogFr = {
   'product.form.descriptionField': 'Description',
   'product.form.attributes': 'Caractéristiques techniques',
   'product.form.noAttributes': 'Aucune caractéristique n’est définie pour cette catégorie.',
+  'product.form.initialStock': 'Quantité en stock',
+  'product.form.initialStockHint':
+    'Nombre d’articles reçus, mis en stock au magasin dès la création. Laissez vide s’il n’y en a pas encore.',
   'product.form.firstVariant': 'Première variante',
   'product.form.firstVariantHint':
     'D’autres variantes (couleur, capacité, état) s’ajoutent ensuite depuis la fiche.',
@@ -225,7 +228,7 @@ export const catalogFr = {
 
   'import.title': 'Importer des produits',
   'import.description':
-    'Fichier Excel (.xlsx) ou CSV. Colonnes obligatoires : Nom, Catégorie, Type, Prix de vente. Les lignes de même nom, marque, catégorie et modèle deviennent des variantes.',
+    'Fichier Excel (.xlsx) ou CSV. Colonnes obligatoires : Nom, Catégorie, Type, Prix de vente. Les lignes de même nom, marque, catégorie et modèle deviennent des variantes. Colonne facultative « Quantité » : mise en stock au magasin dès l’import.',
   'import.templateHint':
     'Pour obtenir un modèle, exportez le catalogue : le fichier exporté se réimporte tel quel.',
   'import.choose': 'Choisir un fichier',

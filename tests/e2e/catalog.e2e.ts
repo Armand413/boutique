@@ -195,6 +195,28 @@ test('importe un fichier CSV, compose un kit et retrouve un produit par Ctrl+K',
   await expect(page.getByRole('heading', { level: 1, name: 'Coque silicone' })).toBeVisible();
 });
 
+test('saisit la quantité en stock dès la création du produit (D102)', async () => {
+  const { page } = launched;
+  await openProducts(page);
+  await page.getByRole('button', { name: 'Nouveau produit' }).first().click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Nom du produit *').fill('Chargeur 20 W');
+  await form.getByLabel('Quantité en stock').fill('12');
+  await form.getByLabel('Prix de vente *').fill('4500');
+  await form.getByRole('button', { name: 'Créer' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Chargeur 20 W' })).toBeVisible();
+  const found = await page.evaluate(() =>
+    window.api.invoke('products:search', {
+      query: 'Chargeur 20 W',
+      status: 'active',
+      sort: 'name',
+      offset: 0,
+      limit: 5,
+    }),
+  );
+  expect(found).toMatchObject({ ok: true, data: { rows: [{ name: 'Chargeur 20 W', stock: 12 }] } });
+});
+
 test('le vendeur consulte le catalogue sans prix d’achat ni modification', async () => {
   const { page } = launched;
   await openProducts(page);
