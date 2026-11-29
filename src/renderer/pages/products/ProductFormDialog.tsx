@@ -395,6 +395,42 @@ export function ProductFormDialog({
                 />
               )}
             />
+          </div>
+          {/* Création : prix et quantité juste après l'essentiel, avant les détails (D102). */}
+          {product === null && (
+            <>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-base font-semibold">{t('product.form.firstVariant')}</h3>
+                <p className="text-muted-foreground text-sm">
+                  {t('product.form.firstVariantHint')}
+                </p>
+              </div>
+              {canStock && isStockedType(productType) && (
+                <TextField
+                  label={t('product.form.initialStock')}
+                  hint={t('product.form.initialStockHint')}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  error={formState.errors.initialStock?.message}
+                  {...register('initialStock')}
+                />
+              )}
+              <Controller
+                control={control}
+                name="condition"
+                render={({ field }) => (
+                  <VariantFields
+                    register={(name) => register(name)}
+                    errors={variantErrors(formState.errors)}
+                    condition={field.value}
+                    onConditionChange={field.onChange}
+                    showCost={canSeeCost}
+                  />
+                )}
+              />
+            </>
+          )}
+          <div className="grid grid-cols-2 gap-4">
             {/* Plus de choix du suivi unitaire (D93) : les articles se gèrent par quantité. */}
             <Controller
               control={control}
@@ -441,40 +477,6 @@ export function ProductFormDialog({
             errors={attributeErrors}
             setValue={setValue}
           />
-          {product === null && (
-            <>
-              <Separator />
-              <div className="flex flex-col gap-1">
-                <h3 className="text-base font-semibold">{t('product.form.firstVariant')}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {t('product.form.firstVariantHint')}
-                </p>
-              </div>
-              {canStock && isStockedType(productType) && (
-                <TextField
-                  label={t('product.form.initialStock')}
-                  hint={t('product.form.initialStockHint')}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  error={formState.errors.initialStock?.message}
-                  {...register('initialStock')}
-                />
-              )}
-              <Controller
-                control={control}
-                name="condition"
-                render={({ field }) => (
-                  <VariantFields
-                    register={(name) => register(name)}
-                    errors={variantErrors(formState.errors)}
-                    condition={field.value}
-                    onConditionChange={field.onChange}
-                    showCost={canSeeCost}
-                  />
-                )}
-              />
-            </>
-          )}
           <FormError message={error} />
           <DialogFooter>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
