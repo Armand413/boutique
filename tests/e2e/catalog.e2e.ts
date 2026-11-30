@@ -152,12 +152,11 @@ test('l’administrateur organise le catalogue et crée un produit technique', a
   await toastShown(page, 'Catalogue exporté : 2 lignes.');
   expect(existsSync(exported)).toBe(true);
 
-  await page.getByRole('button', { name: 'Ouvrir la fiche de Panneau 400 Wc' }).first().click();
-  await page.getByRole('button', { name: 'Archiver' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Archiver' }).click();
-  await toastShown(page, 'Produit archivé.');
-  await openProducts(page);
-  await expect(page.getByText('Aucun produit', { exact: true })).toBeVisible();
+  // Suppression depuis la liste (D103) : le produit est archivé, son historique reste.
+  await page.getByRole('button', { name: 'Supprimer Panneau 400 Wc' }).first().click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+  await toastShown(page, 'Produit supprimé du catalogue.');
+  await expect(page.getByText('Aucun résultat', { exact: true })).toBeVisible();
 });
 
 test('importe un fichier CSV, compose un kit et retrouve un produit par Ctrl+K', async () => {
@@ -203,6 +202,9 @@ test('saisit la quantité en stock dès la création du produit (D102)', async (
   await form.getByLabel('Nom du produit *').fill('Chargeur 20 W');
   await form.getByLabel('Quantité en stock').fill('12');
   await form.getByLabel('Prix de vente *').fill('4500');
+  // Un clic à côté de la fenêtre ne la ferme pas et ne perd pas la saisie (D103).
+  await page.mouse.click(5, 5);
+  await expect(form.getByLabel('Nom du produit *')).toHaveValue('Chargeur 20 W');
   await form.getByRole('button', { name: 'Créer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Chargeur 20 W' })).toBeVisible();
   const found = await page.evaluate(() =>

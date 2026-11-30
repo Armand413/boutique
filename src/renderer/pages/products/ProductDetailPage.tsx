@@ -669,7 +669,7 @@ export function ProductDetailPage() {
                 </Button>
                 {product.isActive ? (
                   <Button variant="secondary" onClick={() => setDialog({ kind: 'archive' })}>
-                    <Archive aria-hidden="true" />
+                    <Trash2 aria-hidden="true" />
                     {t('detail.archive')}
                   </Button>
                 ) : (

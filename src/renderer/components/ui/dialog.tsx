@@ -19,11 +19,23 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<
   closeLabel: string;
 }
 
+/**
+ * Fenêtre modale. Un clic en dehors ne la ferme pas (D103) : une saisie en cours ne doit pas se perdre
+ * sur une fausse manœuvre ; on ferme par la croix, « Annuler » ou Échap.
+ */
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
-  ({ className, children, closeLabel, ...props }, ref) => (
+  ({ className, children, closeLabel, onInteractOutside, ...props }, ref) => (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayClass} />
-      <DialogPrimitive.Content ref={ref} className={cn(contentClass, className)} {...props}>
+      <DialogPrimitive.Content
+        ref={ref}
+        className={cn(contentClass, className)}
+        onInteractOutside={(event) => {
+          event.preventDefault();
+          onInteractOutside?.(event);
+        }}
+        {...props}
+      >
         {children}
         <DialogPrimitive.Close asChild>
           <Button

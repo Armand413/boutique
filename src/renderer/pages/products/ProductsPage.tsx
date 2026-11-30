@@ -13,6 +13,7 @@ import {
   PackagePlus,
   PackageSearch,
   Tags,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { effectiveAttributes } from '@shared/catalog/tree';
@@ -26,6 +27,7 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '../../components/states/states';
 import { Badge, Card, Input, Label, Skeleton } from '../../components/ui/basic';
 import { Button } from '../../components/ui/button';
+import { ConfirmDialog } from '../../components/ui/dialog';
 import { CheckboxField, SelectField, TextField } from '../../components/ui/form-field';
 import { Money } from '../../components/ui/money';
 import {
@@ -38,6 +40,7 @@ import { toast } from '../../components/ui/toast';
 import { useT, type Translate } from '../../i18n';
 import { PageHeader } from '../../layout/AppShell';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { cn } from '../../lib/cn';
 import { useRouter } from '../../stores/router';
 import { CategorySelects } from '../../components/catalog/CascadePicker';
 import { useCan, useCatalogReferences } from './catalog-ui';
@@ -195,7 +198,12 @@ function useProductPages(filters: Filters) {
 
 const column = createColumnHelper<ProductRow | null>();
 
-function buildColumns(t: Translate, showCost: boolean, open: (row: ProductRow) => void) {
+function buildColumns(
+  t: Translate,
+  showCost: boolean,
+  open: (row: ProductRow) => void,
+  remove: ((row: ProductRow) => void) | null,
+) {
   const placeholder = <Skeleton className="h-5 w-24" />;
   return [
     column.display({
@@ -291,6 +299,29 @@ function buildColumns(t: Translate, showCost: boolean, open: (row: ProductRow) =
         );
       },
     }),
+    ...(remove === null
+      ? []
+      : [
+          column.display({
+            id: 'actions',
+            header: () => <span className="sr-only">{t('products.col.actions')}</span>,
+            cell: ({ row }) => {
+              const item = row.original;
+              if (!item?.isActive) return null;
+              return (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => remove(item)}
+                  aria-label={t('products.delete', { name: item.name })}
+                  title={t('detail.archive')}
+                >
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              );
+            },
+          }),
+        ]),
   ];
 }
 
@@ -387,16 +418,21 @@ function ProductTable({
   showCost,
   ensurePage,
   open,
+  remove,
 }: {
   rows: (ProductRow | null)[];
   total: number;
   showCost: boolean;
   ensurePage: (page: number) => void;
   open: (row: ProductRow) => void;
+  remove: ((row: ProductRow) => void) | null;
 }) {
   const t = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const columns = useMemo(() => buildColumns(t, showCost, open), [t, showCost, open]);
+  const columns = useMemo(
+    () => buildColumns(t, showCost, open, remove),
+    [t, showCost, open, remove],
+  );
   // Avertissement du compilateur React : TanStack Table renvoie des fonctions non mémoïsables, ce
   // composant n'est donc pas optimisé par le compilateur (comportement documenté, voir D41).
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -430,11 +466,11 @@ function ProductTable({
                   <th
                     key={header.id}
                     scope="col"
-                    className={
-                      header.id === 'product'
-                        ? 'w-[34%] px-4 py-3 font-medium'
-                        : 'px-4 py-3 font-medium'
-                    }
+                    className={cn(
+                      'px-4 py-3 font-medium',
+                      header.id === 'product' && 'w-[34%]',
+                      header.id === 'actions' && 'w-16',
+                    )}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </th>
@@ -492,11 +528,23 @@ function ListBody({
   const t = useT();
   const navigate = useRouter((state) => state.navigate);
   const showCost = useCan('cost.view');
+  const canEdit = useCan('product.edit');
   const { state, ensurePage, reload } = useProductPages(filters);
+  const [toDelete, setToDelete] = useState<ProductRow | null>(null);
   const open = useCallback(
     (row: ProductRow) => navigate('products.detail', { productId: row.productId }),
     [navigate],
   );
+  const remove = useCallback((row: ProductRow) => setToDelete(row), []);
+  const confirmDelete = async (row: ProductRow): Promise<void> => {
+    try {
+      await invoke('products:setActive', { productId: row.productId, isActive: false });
+      toast.success(t('detail.archived'));
+      reload();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  };
   const rows = useMemo(() => {
     if (state.status !== 'ready') return [];
     return Array.from(
@@ -558,7 +606,24 @@ function ListBody({
         showCost={showCost}
         ensurePage={ensurePage}
         open={open}
+        remove={canEdit ? remove : null}
       />
+      {toDelete !== null && (
+        <ConfirmDialog
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setToDelete(null);
+          }}
+          title={t('detail.archive.title')}
+          description={t('detail.archive.confirm', { name: toDelete.name })}
+          confirmLabel={t('detail.archive')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => {
+            setToDelete(null);
+            void confirmDelete(toDelete);
+          }}
+        />
+      )}
     </>
   );
 }
