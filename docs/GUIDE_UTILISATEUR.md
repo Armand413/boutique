@@ -257,7 +257,12 @@ caractéristiques de la catégorie affinent encore la liste.
   au magasin (emplacement par défaut) au prix d'achat indiqué, sans passer par le menu Stock. Laissez vide s'il n'y en
   a pas encore. Pour les arrivages suivants, utilisez **Stock › Entrée de marchandise**.
 - **Kits** : composants et quantités. La fiche compare le prix du kit à la somme des composants.
-- **Archiver** un produit le retire de la vente sans effacer son historique. Il peut être restauré.
+- **Supprimer** un produit : icône corbeille au bout de sa ligne dans la liste, ou bouton **Supprimer** de sa fiche,
+  puis confirmation. Le produit et ses variantes disparaissent du catalogue, de la caisse et de la recherche ; ses
+  ventes et mouvements de stock passés restent dans l'historique. Le filtre « Archivés » le retrouve et **Restaurer**
+  le remet en vente.
+- **Fenêtres** : un clic à côté d'une fenêtre ouverte (nouveau produit, entrée de stock…) ne la ferme plus, pour ne
+  pas perdre la saisie. Fermez-la par **Annuler**, la croix ou **Échap**.
 
 ### Importer et exporter
 

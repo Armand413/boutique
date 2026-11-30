@@ -487,6 +487,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Quantité à la création d'un produit** (D102) : champ « Quantité en stock » dans le formulaire et colonne
   « Quantité » à l'import, mises en stock au magasin par défaut.
 
+- **Suppression d'un produit et fenêtres stables** (D103) : corbeille sur chaque ligne de la liste des produits
+  (« Supprimer », archivage confirmé : historique conservé, restaurable) ; un clic hors d'une fenêtre ne la ferme plus.
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |
