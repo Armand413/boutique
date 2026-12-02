@@ -74,7 +74,8 @@ describe('analyse d’un fichier de catalogue', () => {
       productType: 'phone',
       // Plus de suivi unitaire (D93) : un téléphone importé se gère par quantité.
       trackingMode: 'none',
-      warrantyMonths: 12,
+      // Colonne vide : garantie proposée par la famille, 0 mois (D107).
+      warrantyMonths: 0,
     });
     expect(
       redmi?.input.variants.map((v) => [v.sku, v.storageGb, v.salePrice, v.costPrice]),

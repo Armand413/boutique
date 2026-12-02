@@ -14,10 +14,10 @@ import type { Db } from './types';
  * unitaire par défaut (D93) : les articles s'entrent et se vendent par quantité.
  */
 const FAMILIES = [
-  { name: 'Téléphonie', tracking: 'none', warranty: 12 },
-  { name: 'Électronique et audio', tracking: 'none', warranty: 12 },
-  { name: 'Électroménager', tracking: 'none', warranty: 12 },
-  { name: 'Énergie solaire', tracking: 'none', warranty: 12 },
+  { name: 'Téléphonie', tracking: 'none', warranty: 0 },
+  { name: 'Électronique et audio', tracking: 'none', warranty: 0 },
+  { name: 'Électroménager', tracking: 'none', warranty: 0 },
+  { name: 'Énergie solaire', tracking: 'none', warranty: 0 },
 ] as const;
 
 /** Paramètres par défaut : valeurs JSON, créées une seule fois. */
