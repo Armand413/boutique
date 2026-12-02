@@ -8,10 +8,46 @@ import type { Db } from '../db/types';
  * entre guillemets (aucun opérateur FTS ne peut être injecté). null si aucun mot exploitable.
  */
 export function ftsQuery(input: string): string | null {
-  const words = input.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) ?? [];
+  const words = searchWords(input);
   if (words.length === 0) return null;
   return words.map((word) => `"${word}"*`).join(' ');
 }
+
+/** Mots exploitables d'une saisie (lettres et chiffres seulement : rien à échapper ensuite). */
+function searchWords(input: string): string[] {
+  return input.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) ?? [];
+}
+
+/**
+ * Motifs LIKE du classement par pertinence (D106), du plus au moins proche de la saisie : nom
+ * identique, nom qui commence par la saisie, saisie au début d'un mot du nom, mots de la saisie
+ * dans l'ordre. Les mots ne contiennent ni « % » ni « _ » (searchWords).
+ */
+function relevanceParams(input: string): Record<string, string> {
+  const words = searchWords(input);
+  const phrase = words.join(' ');
+  return {
+    relExact: phrase,
+    relPrefix: `${phrase}%`,
+    relWord: `% ${phrase}%`,
+    relOrdered: `%${words.join('%')}%`,
+  };
+}
+
+/**
+ * Pertinence (D106) : d'abord le code-barres ou la référence identiques (lecteur), puis la proximité
+ * du nom avec la saisie, puis le score plein texte (bm25 : le nom pèse le plus, puis la marque et le
+ * modèle, la référence et le code-barres, enfin la catégorie), puis l'ordre alphabétique.
+ */
+const RELEVANCE_ORDER = `(v.barcode = @exact OR v.sku = @exact COLLATE NOCASE) DESC,
+  CASE
+    WHEN p.name = @relExact COLLATE NOCASE THEN 0
+    WHEN p.name LIKE @relPrefix THEN 1
+    WHEN p.name LIKE @relWord THEN 2
+    WHEN p.name LIKE @relOrdered THEN 3
+    ELSE 4
+  END,
+  hits.score, length(p.name), p.name COLLATE NOCASE, v.id`;
 
 const STOCK_EXPRESSION =
   'coalesce((SELECT sum(l.quantity) FROM stock_levels l WHERE l.variant_id = v.id), 0)';
@@ -112,11 +148,12 @@ interface SearchRow {
  * Variantes filtrées. Avec une saisie, la lecture part des résultats plein texte (CROSS JOIN fixe
  * l'ordre des tables) : un « v.id IN (MATCH) » serait réévalué pour chaque variante.
  */
-function fromClause(fts: string | null): string {
+function fromClause(fts: string | null, withScore = false): string {
+  const score = withScore ? ', bm25(products_fts, 10.0, 4.0, 4.0, 2.0, 2.0, 1.0) AS score' : '';
   const variants =
     fts === null
       ? 'FROM product_variants v'
-      : `FROM (SELECT rowid AS id FROM products_fts WHERE products_fts MATCH @fts) hits
+      : `FROM (SELECT rowid AS id${score} FROM products_fts WHERE products_fts MATCH @fts) hits
   CROSS JOIN product_variants v ON v.id = hits.id`;
   return `${variants}
   JOIN products p ON p.id = v.product_id`;
@@ -147,19 +184,24 @@ export function searchProducts(
       .pluck()
       .get(params) ?? 0;
   const exact = input.query === undefined || input.query === '' ? null : input.query;
-  const order =
-    exact === null
+  // Tri par défaut (nom) avec une saisie : classement par pertinence (D106). Un autre tri choisi
+  // (prix, stock, récents) reste respecté, le code exact en tête.
+  const byRelevance = fts !== null && exact !== null && input.sort === 'name';
+  const order = byRelevance
+    ? RELEVANCE_ORDER
+    : exact === null
       ? ORDER_BY[input.sort]
       : `(v.barcode = @exact OR v.sku = @exact COLLATE NOCASE) DESC, ${ORDER_BY[input.sort]}`;
   const stockColumn = input.sort === 'stock_asc' ? `, ${STOCK_EXPRESSION} AS stock` : '';
   const ids = db
     .prepare<Record<string, unknown>, number>(
-      `SELECT v.id${stockColumn} ${from} ${where} ORDER BY ${order} LIMIT @limit OFFSET @offset`,
+      `SELECT v.id${stockColumn} ${fromClause(fts, byRelevance)} ${where} ORDER BY ${order} LIMIT @limit OFFSET @offset`,
     )
     .pluck()
     .all({
       ...params,
       ...(exact === null ? {} : { exact }),
+      ...(byRelevance ? relevanceParams(exact) : {}),
       limit: input.limit,
       offset: input.offset,
     });

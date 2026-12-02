@@ -473,3 +473,33 @@ describe('recherche par numéro de série', () => {
     expect(detail.typeLocked).toBe(true);
   });
 });
+
+describe('classement par pertinence (D106)', () => {
+  it('place d’abord ce qui correspond le plus à la saisie, puis les autres', () => {
+    const manager = h.as('manager');
+    const phones = h.family('Téléphonie');
+    for (const name of [
+      'Fourreau simple Apple iPhone 11 Pro Max',
+      'Protège caméra iPhone 11',
+      'iPhone 11 Pro',
+      'Coque pour téléphone',
+      'iPhone 11',
+      'iPhone 12',
+    ]) {
+      h.products.create(manager, productInput(phones, { name, variants: [variant()] }));
+    }
+    const names = h.products
+      .search(manager, { ...ALL, query: 'iphone 11' })
+      .rows.map((row) => row.name);
+    expect(names).toEqual([
+      'iPhone 11',
+      'iPhone 11 Pro',
+      'Protège caméra iPhone 11',
+      'Fourreau simple Apple iPhone 11 Pro Max',
+    ]);
+    // Un autre tri choisi (prix, récents…) reste respecté.
+    const recent = h.products.search(manager, { ...ALL, query: 'iphone 11', sort: 'recent' });
+    expect(recent.rows[0]?.name).toBe('iPhone 11');
+    expect(recent.total).toBe(4);
+  });
+});
