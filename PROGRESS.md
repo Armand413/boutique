@@ -490,6 +490,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Suppression d'un produit et fenêtres stables** (D103) : corbeille sur chaque ligne de la liste des produits
   (« Supprimer », archivage confirmé : historique conservé, restaurable) ; un clic hors d'une fenêtre ne la ferme plus.
 
+- **Tous les articles dans les listes** (D104) : la liste « Article » (entrée de marchandise, caisse, devis, sorties,
+  kits) charge tous les articles du niveau choisi, page par page, jusqu'à 3 000 (au lieu des 200 premiers).
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |
