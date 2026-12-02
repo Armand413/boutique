@@ -253,7 +253,8 @@ caractéristiques de la catégorie affinent encore la liste.
 
 ### Fiche produit
 
-- Nom, marque, modèle, catégorie, description, photo, taxe, seuil d'alerte, durée de **garantie**.
+- Nom, marque, modèle, catégorie, description, photo, taxe, seuil d'alerte, durée de **garantie** (0 mois par
+  défaut : saisissez-la seulement si l'article est garanti).
 - **Type** : téléphone, accessoire, électronique, électroménager, solaire, pièce détachée, service ou kit.
 - **Variantes** : couleur, stockage, RAM, état (neuf, reconditionné, occasion), code-barres, référence, prix de vente
   et prix minimum. Chaque variante a son propre stock.

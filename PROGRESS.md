@@ -501,6 +501,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Recherche classée par pertinence** (D106) : code exact, nom identique, nom qui commence par la saisie, saisie au
   début d'un mot, mots dans l'ordre, puis score plein texte (bm25 pondéré) ; un autre tri choisi reste respecté.
 
+- **Garantie par défaut à 0 mois** (D107) : familles créées sans garantie proposée ; migration 0016 remet à 0 la
+  garantie proposée par les catégories existantes (produits déjà enregistrés inchangés).
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |
