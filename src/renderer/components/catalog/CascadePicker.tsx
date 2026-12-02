@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SEARCH_PAGE_MAX } from '@shared/catalog/constants';
 import { formatMoney } from '@shared/format/money';
 import type { Category, ProductRow } from '@shared/schemas/catalog';
 import { useT } from '../../i18n';
@@ -6,8 +7,11 @@ import { errorMessage, invoke } from '../../lib/ipc';
 import { SelectField } from '../ui/form-field';
 import { toast } from '../ui/toast';
 
-/** Nombre d'articles proposés dans la dernière liste : au-delà, on affine par catégorie. */
-const ARTICLE_LIMIT = 200;
+/**
+ * Nombre d'articles proposés dans la dernière liste : tous ceux du niveau choisi, chargés par pages,
+ * jusqu'à cette borne (D104) ; au-delà, on affine par catégorie ou on cherche par le nom.
+ */
+const ARTICLE_LIMIT = 3000;
 const LEVEL_LABELS = ['cascade.family', 'cascade.category', 'cascade.subcategory'] as const;
 
 export interface CascadePickerProps {
@@ -18,6 +22,29 @@ export interface CascadePickerProps {
   stockedOnly?: boolean;
   /** Prix de vente et stock dans la liste des articles (caisse, devis). */
   showPrice?: boolean;
+}
+
+/** Tous les articles d'une catégorie (descendance comprise), page après page, jusqu'à ARTICLE_LIMIT. */
+async function loadArticles(
+  categoryId: number,
+  excludeKits: boolean,
+): Promise<{ rows: ProductRow[]; total: number }> {
+  const rows: ProductRow[] = [];
+  let total: number;
+  do {
+    const page = await invoke('products:search', {
+      categoryId,
+      status: 'active',
+      excludeKits,
+      sort: 'name',
+      offset: rows.length,
+      limit: SEARCH_PAGE_MAX,
+    });
+    total = page.total;
+    if (page.rows.length === 0) break;
+    rows.push(...page.rows);
+  } while (rows.length < Math.min(total, ARTICLE_LIMIT));
+  return { rows, total };
 }
 
 function articleLabel(row: ProductRow, showPrice: boolean, t: ReturnType<typeof useT>): string {
@@ -67,14 +94,7 @@ export function CascadePicker({
   useEffect(() => {
     if (current === undefined) return;
     let active = true;
-    invoke('products:search', {
-      categoryId: current,
-      status: 'active',
-      excludeKits: excludeKits || stockedOnly,
-      sort: 'name',
-      offset: 0,
-      limit: ARTICLE_LIMIT,
-    }).then(
+    loadArticles(current, excludeKits || stockedOnly).then(
       (result) => {
         if (!active) return;
         const rows = stockedOnly ? result.rows.filter((row) => row.isStocked) : result.rows;

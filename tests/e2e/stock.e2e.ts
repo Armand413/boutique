@@ -132,6 +132,25 @@ test('réception fournisseur, transfert, sortie, paiement et alertes de stock', 
   await expect(page.getByRole('checkbox', { name: 'Sous le seuil d’alerte' })).toBeChecked();
 });
 
+test('l’entrée de marchandise propose tous les articles d’une famille, au-delà de 200 (D104)', async () => {
+  const { app, page, userData } = launched;
+  await openModule(page, 'Produits');
+  const lines = Array.from(
+    { length: 260 },
+    (_, index) => `Coque ${String(index + 1).padStart(3, '0')};Téléphonie;Accessoire;1000`,
+  );
+  await importCsv(app, page, userData, ['Nom;Catégorie;Type;Prix de vente', ...lines]);
+
+  await openModule(page, 'Stock');
+  await page.getByRole('button', { name: 'Entrée de marchandise' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Entrée de marchandise' }),
+  ).toBeVisible();
+  // Le 260ᵉ article (ordre alphabétique) était hors de la liste quand elle s'arrêtait à 200.
+  await pickArticle(page, page, 'Téléphonie', 'Coque 260');
+  await expect(page.getByLabel('Quantité reçue de Coque 260')).toBeVisible();
+});
+
 test('le vendeur consulte le stock sans coûts ni opérations', async () => {
   const { app, page, userData } = launched;
   await openModule(page, 'Produits');
