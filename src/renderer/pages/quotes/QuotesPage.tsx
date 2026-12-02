@@ -33,6 +33,7 @@ import { Money } from '../../components/ui/money';
 import { toast } from '../../components/ui/toast';
 import { useT } from '../../i18n';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { loadAllPages } from '../../lib/paging';
 import { PageHeader } from '../../layout/AppShell';
 import { usePos } from '../../stores/pos';
 import { useRouter } from '../../stores/router';
@@ -63,7 +64,10 @@ export function QuotesPage() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    invoke('quotes:list', { status: filter, limit: 200 }).then(
+    loadAllPages(
+      (offset, limit) => invoke('quotes:list', { status: filter, limit, offset }),
+      200,
+    ).then(
       (found) => {
         if (!active) return;
         setRows(found);

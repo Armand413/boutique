@@ -77,7 +77,10 @@ export const inventoryDetailSchema = z.strictObject({
 export type InventoryDetail = z.infer<typeof inventoryDetailSchema>;
 
 export const inventoryIdInputSchema = z.strictObject({ inventoryId: id });
-export const inventoryListInputSchema = z.strictObject({ limit: z.number().int().min(1).max(200) });
+export const inventoryListInputSchema = z.strictObject({
+  limit: z.number().int().min(1).max(200),
+  offset: z.number().int().min(0).max(10_000_000).optional(),
+});
 export const setCountInputSchema = z.strictObject({
   inventoryId: id,
   lineId: id,
@@ -174,6 +177,7 @@ export type UpdateClaimInput = z.infer<typeof updateClaimInputSchema>;
 export const claimListInputSchema = z.strictObject({
   scope: z.enum(['open', 'all']),
   limit: z.number().int().min(1).max(500),
+  offset: z.number().int().min(0).max(10_000_000).optional(),
 });
 export const expiringSchema = z.strictObject({
   unitId: id,

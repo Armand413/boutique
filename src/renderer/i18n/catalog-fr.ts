@@ -322,6 +322,7 @@ export const catalogFr = {
   'articleSearch.placeholder': 'Nom, marque, modèle, référence ou code-barres',
   'articleSearch.suggestions': 'Articles trouvés',
   'articleSearch.noResult': 'Aucun article ne correspond à cette recherche.',
+  'articleSearch.more': '{shown} sur {total} : faites défiler pour voir la suite.',
   'cascade.family': 'Famille',
   'cascade.category': 'Catégorie',
   'cascade.subcategory': 'Sous-catégorie',
@@ -332,7 +333,5 @@ export const catalogFr = {
   'cascade.chooseArticle': 'Choisissez parmi {count} articles…',
   'cascade.empty': 'Aucun article ici',
   'cascade.stock': 'stock {count}',
-  'cascade.tooMany':
-    'Seuls les {count} premiers articles sont proposés : choisissez une catégorie plus précise.',
   'cascade.scanLabel': 'Scanner un code-barres',
 } as const;

@@ -259,12 +259,14 @@ export class WarrantyService {
     return this.claim(input.claimId);
   }
 
-  list(actor: Session, scope: 'open' | 'all', limit: number): Claim[] {
+  list(actor: Session, scope: 'open' | 'all', limit: number, offset = 0): Claim[] {
     requirePermission(actor, 'warranty.manage');
     const where = scope === 'open' ? "WHERE w.status NOT IN ('rejected', 'closed')" : '';
     return this.db
-      .prepare<[number], ClaimRow>(`${CLAIM_SELECT} ${where} ORDER BY w.id DESC LIMIT ?`)
-      .all(limit)
+      .prepare<[number, number], ClaimRow>(
+        `${CLAIM_SELECT} ${where} ORDER BY w.id DESC LIMIT ? OFFSET ?`,
+      )
+      .all(limit, offset)
       .map(toClaim);
   }
 

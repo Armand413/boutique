@@ -46,12 +46,18 @@ export function normalizePhone(phone: string | null): string | null {
 export class CustomerService {
   constructor(private readonly db: Db) {}
 
-  search(actor: Session, query: string, limit: number, withDebtOnly = false): Customer[] {
+  search(
+    actor: Session,
+    query: string,
+    limit: number,
+    withDebtOnly = false,
+    offset = 0,
+  ): Customer[] {
     requirePermission(actor, 'customer.manage');
     const text = query.trim();
     const phone = normalizePhone(text);
     const conditions = ['c.anonymized_at IS NULL'];
-    const params: Record<string, unknown> = { limit };
+    const params: Record<string, unknown> = { limit, offset };
     if (text !== '') {
       conditions.push("(c.full_name LIKE @name ESCAPE '\\' OR c.phone LIKE @phone ESCAPE '\\')");
       params.name = `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
@@ -60,7 +66,7 @@ export class CustomerService {
     if (withDebtOnly) conditions.push('b.balance > 0');
     return this.db
       .prepare<Record<string, unknown>, CustomerRow>(
-        `${SELECT} WHERE ${conditions.join(' AND ')} ORDER BY c.is_active DESC, c.full_name COLLATE NOCASE LIMIT @limit`,
+        `${SELECT} WHERE ${conditions.join(' AND ')} ORDER BY c.is_active DESC, c.full_name COLLATE NOCASE, c.id LIMIT @limit OFFSET @offset`,
       )
       .all(params)
       .map(toCustomer);

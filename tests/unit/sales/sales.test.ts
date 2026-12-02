@@ -661,3 +661,23 @@ describe('anonymisation d’un client sur demande (B.3)', () => {
     ).toEqual(['{}']);
   });
 });
+
+describe('listes sans plafond (D105)', () => {
+  it('sert les clients page par page, sans doublon ni oubli', () => {
+    for (let index = 1; index <= 25; index += 1) {
+      h.customers.save(h.manager, {
+        fullName: `Client ${String(index).padStart(2, '0')}`,
+        phone: null,
+        address: null,
+        notes: null,
+        isActive: true,
+      });
+    }
+    const pages = [0, 10, 20].map((offset) =>
+      h.customers.search(h.manager, 'Client', 10, false, offset).map((c) => c.fullName),
+    );
+    expect(pages.map((page) => page.length)).toEqual([10, 10, 5]);
+    expect(new Set(pages.flat()).size).toBe(25);
+    expect(pages.flat()[24]).toBe('Client 25');
+  });
+});

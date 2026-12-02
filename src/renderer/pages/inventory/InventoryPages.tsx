@@ -26,6 +26,7 @@ import { toast } from '../../components/ui/toast';
 import { useT } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { loadAllPages } from '../../lib/paging';
 import { useRemote } from '../../lib/use-remote';
 import { PageHeader } from '../../layout/AppShell';
 import { useRouter } from '../../stores/router';
@@ -148,7 +149,10 @@ function CreateInventoryDialog({
 export function InventoriesPage() {
   const t = useT();
   const navigate = useRouter((state) => state.navigate);
-  const loader = useCallback(() => invoke('inventory:list', { limit: 100 }), []);
+  const loader = useCallback(
+    () => loadAllPages((offset, limit) => invoke('inventory:list', { limit, offset }), 200),
+    [],
+  );
   const { state, reload } = useRemote<InventorySummary[]>(loader);
   const [creating, setCreating] = useState(false);
   const newButton = (

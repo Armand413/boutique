@@ -27,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/ra
 import { toast } from '../../components/ui/toast';
 import { useT } from '../../i18n';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { loadAllPages } from '../../lib/paging';
 import { useRemote } from '../../lib/use-remote';
 import { PageHeader } from '../../layout/AppShell';
 import { useRouter } from '../../stores/router';
@@ -247,7 +248,11 @@ export function WarrantyPage() {
     { kind: 'open'; device: WarrantyLookup } | { kind: 'update'; claim: Claim } | null
   >(null);
   const claimsLoader = useCallback(
-    () => invoke('warranty:list', { scope: 'open', limit: 200 }),
+    () =>
+      loadAllPages(
+        (offset, limit) => invoke('warranty:list', { scope: 'open', limit, offset }),
+        500,
+      ),
     [],
   );
   const claims = useRemote<Claim[]>(claimsLoader);

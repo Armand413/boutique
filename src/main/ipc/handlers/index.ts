@@ -138,8 +138,8 @@ export function createHandlers({ preferences, runtime }: HandlerDependencies): I
       if (input.supplierId !== null) requireModule(modules(), 'suppliers');
       return services().suppliers.receive(actor(context), input);
     },
-    'customers:search': ({ query, limit, withDebtOnly }, context) =>
-      services().customers.search(actor(context), query, limit, withDebtOnly ?? false),
+    'customers:search': ({ query, limit, withDebtOnly, offset }, context) =>
+      services().customers.search(actor(context), query, limit, withDebtOnly ?? false, offset ?? 0),
     'customers:get': ({ customerId }, context) =>
       services().customers.get(actor(context), customerId),
     'customers:save': (input, context) => services().customers.save(actor(context), input),
@@ -172,17 +172,17 @@ export function createHandlers({ preferences, runtime }: HandlerDependencies): I
     'sales:cancel': ({ saleId, reason }, context) =>
       services().sales.cancel(actor(context), saleId, reason),
     'sales:return': (input, context) => services().sales.returnItems(actor(context), input),
-    'quotes:list': ({ status, limit }, context) =>
-      services().quotes.list(actor(context), status, limit),
+    'quotes:list': ({ status, limit, offset }, context) =>
+      services().quotes.list(actor(context), status, limit, offset ?? 0),
     'quotes:get': ({ quoteId }, context) => services().quotes.get(actor(context), quoteId),
     'quotes:save': (input, context) => services().quotes.save(actor(context), input),
     'quotes:setStatus': ({ quoteId, status }, context) =>
       services().quotes.setStatus(actor(context), quoteId, status),
     'quotes:toCart': ({ quoteId }, context) => services().quotes.toCart(actor(context), quoteId),
-    'installments:list': ({ scope, limit }, context) =>
-      services().followups.installments(actor(context), scope, limit),
-    'deliveries:list': withModule(modules, 'deliveries', ({ status, limit }, context) =>
-      services().followups.deliveries(actor(context), status, limit),
+    'installments:list': ({ scope, limit, offset }, context) =>
+      services().followups.installments(actor(context), scope, limit, offset ?? 0),
+    'deliveries:list': withModule(modules, 'deliveries', ({ status, limit, offset }, context) =>
+      services().followups.deliveries(actor(context), status, limit, offset ?? 0),
     ),
     'deliveries:update': withModule(modules, 'deliveries', ({ deliveryId, status }, context) => {
       services().followups.updateDelivery(actor(context), deliveryId, status);
@@ -195,7 +195,8 @@ export function createHandlers({ preferences, runtime }: HandlerDependencies): I
       services().documents.printTicket(actor(context), saleId),
     'documents:saveSale': ({ saleId, kind }, context) =>
       services().documents.saveSaleDocument(actor(context), saleId, kind),
-    'inventory:list': ({ limit }, context) => services().inventories.list(actor(context), limit),
+    'inventory:list': ({ limit, offset }, context) =>
+      services().inventories.list(actor(context), limit, offset ?? 0),
     'inventory:get': ({ inventoryId }, context) =>
       services().inventories.detail(actor(context), inventoryId),
     'inventory:create': (input, context) => services().inventories.create(actor(context), input),
@@ -229,8 +230,8 @@ export function createHandlers({ preferences, runtime }: HandlerDependencies): I
     'warranty:update': withModule(modules, 'warranty', (input, context) =>
       services().warranty.update(actor(context), input),
     ),
-    'warranty:list': withModule(modules, 'warranty', ({ scope, limit }, context) =>
-      services().warranty.list(actor(context), scope, limit),
+    'warranty:list': withModule(modules, 'warranty', ({ scope, limit, offset }, context) =>
+      services().warranty.list(actor(context), scope, limit, offset ?? 0),
     ),
     'warranty:expiring': withModule(modules, 'warranty', (_input, context) =>
       services().warranty.expiring(actor(context)),

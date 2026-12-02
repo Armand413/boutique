@@ -19,6 +19,7 @@ import { FormError, TextAreaField, TextField } from '../../components/ui/form-fi
 import { toast } from '../../components/ui/toast';
 import { useT } from '../../i18n';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { loadAllPages } from '../../lib/paging';
 import { useRemote } from '../../lib/use-remote';
 import { parseOptionalMoney } from '../products/catalog-ui';
 
@@ -203,7 +204,10 @@ export function CustomerDialog({
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
-      invoke('customers:search', { query, limit: 8 }).then(
+      loadAllPages(
+        (offset, limit) => invoke('customers:search', { query, limit, offset }),
+        200,
+      ).then(
         (rows) => {
           if (active) setFound(rows.filter((row) => row.isActive));
         },
@@ -255,7 +259,7 @@ export function CustomerDialog({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <ul className="flex flex-col gap-1">
+        <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
           {found.length === 0 && (
             <li className="text-muted-foreground text-sm">{t('customer.none')}</li>
           )}

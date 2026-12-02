@@ -7,8 +7,11 @@ import { cn } from '../../lib/cn';
 import { Input, Label } from '../ui/basic';
 import { toast } from '../ui/toast';
 
-/** Suggestions affichées sous le champ ; au-delà, on précise la saisie. */
-const SUGGESTION_LIMIT = 8;
+/**
+ * Suggestions chargées par pages au fil du défilement (D105) : tous les articles trouvés restent
+ * accessibles, sans plafond.
+ */
+const SUGGESTION_PAGE = 50;
 /** Saisie minimale avant de chercher, et attente après la dernière frappe (un scanner tape vite). */
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 150;
@@ -30,6 +33,33 @@ export interface ArticleSearchProps {
   showPrice?: boolean;
   autoFocus?: boolean;
   inputRef?: Ref<HTMLInputElement>;
+}
+
+interface Found {
+  text: string;
+  rows: ProductRow[];
+  /** Lignes déjà lues en base (avant le filtre « articles stockés »). */
+  fetched: number;
+  total: number;
+}
+const EMPTY: Found = { text: '', rows: [], fetched: 0, total: 0 };
+
+async function searchPage(
+  text: string,
+  offset: number,
+  excludeKits: boolean,
+  stockedOnly: boolean,
+): Promise<Omit<Found, 'text'>> {
+  const result = await invoke('products:search', {
+    query: text,
+    status: 'active',
+    excludeKits: excludeKits || stockedOnly,
+    sort: 'name',
+    offset,
+    limit: SUGGESTION_PAGE,
+  });
+  const rows = stockedOnly ? result.rows.filter((row) => row.isStocked) : result.rows;
+  return { rows, fetched: result.rows.length, total: result.total };
 }
 
 function suggestionText(row: ProductRow, showPrice: boolean, t: ReturnType<typeof useT>) {
@@ -62,7 +92,8 @@ export function ArticleSearch({
   const id = useId();
   const listId = `${id}-suggestions`;
   const text = value.trim();
-  const [found, setFound] = useState<{ text: string; rows: ProductRow[] }>({ text: '', rows: [] });
+  const [found, setFound] = useState<Found>(EMPTY);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [active, setActive] = useState(-1);
   const [closed, setClosed] = useState(false);
 
@@ -70,18 +101,10 @@ export function ArticleSearch({
     if (text.length < MIN_LENGTH) return;
     let current = true;
     const timer = window.setTimeout(() => {
-      invoke('products:search', {
-        query: text,
-        status: 'active',
-        excludeKits: excludeKits || stockedOnly,
-        sort: 'name',
-        offset: 0,
-        limit: SUGGESTION_LIMIT,
-      }).then(
-        (result) => {
+      searchPage(text, 0, excludeKits, stockedOnly).then(
+        (page) => {
           if (!current) return;
-          const rows = stockedOnly ? result.rows.filter((row) => row.isStocked) : result.rows;
-          setFound({ text, rows });
+          setFound({ text, ...page });
           setActive(-1);
         },
         (error: unknown) => {
@@ -97,11 +120,38 @@ export function ArticleSearch({
 
   const rows = text.length >= MIN_LENGTH && found.text === text ? found.rows : [];
   const open = !closed && text.length >= MIN_LENGTH && found.text === text;
+  const hasMore = found.text === text && found.fetched < found.total;
+
+  /** Page suivante des suggestions, quand on arrive en bas de la liste. */
+  const loadMore = (): void => {
+    if (!hasMore || loadingMore) return;
+    setLoadingMore(true);
+    const from = found;
+    searchPage(from.text, from.fetched, excludeKits, stockedOnly).then(
+      (page) => {
+        setFound((current) =>
+          current.text === from.text && current.fetched === from.fetched
+            ? {
+                text: current.text,
+                rows: [...current.rows, ...page.rows],
+                fetched: current.fetched + page.fetched,
+                total: page.total,
+              }
+            : current,
+        );
+        setLoadingMore(false);
+      },
+      (error: unknown) => {
+        setLoadingMore(false);
+        toast.error(errorMessage(error));
+      },
+    );
+  };
 
   const pick = (row: ProductRow): void => {
     onPick(row);
     onValueChange('');
-    setFound({ text: '', rows: [] });
+    setFound(EMPTY);
     setActive(-1);
   };
 
@@ -129,6 +179,7 @@ export function ArticleSearch({
     if (event.key === 'ArrowDown' && rows.length > 0) {
       event.preventDefault();
       setClosed(false);
+      if (active >= rows.length - 2) loadMore();
       setActive((index) => (index + 1) % rows.length);
     } else if (event.key === 'ArrowUp' && rows.length > 0) {
       event.preventDefault();
@@ -175,6 +226,10 @@ export function ArticleSearch({
           role="listbox"
           aria-label={t('articleSearch.suggestions')}
           className="border-border bg-surface absolute top-full right-0 left-0 z-20 mt-1 max-h-80 overflow-y-auto rounded-md border shadow-lg"
+          onScroll={(event) => {
+            const list = event.currentTarget;
+            if (list.scrollTop + list.clientHeight >= list.scrollHeight - 48) loadMore();
+          }}
         >
           {rows.length === 0 ? (
             <li role="presentation" className="text-muted-foreground px-3 py-2 text-sm">
@@ -202,6 +257,11 @@ export function ArticleSearch({
                 </li>
               );
             })
+          )}
+          {hasMore && (
+            <li role="presentation" className="text-muted-foreground px-3 py-2 text-xs">
+              {t('articleSearch.more', { shown: found.fetched, total: found.total })}
+            </li>
           )}
         </ul>
       )}

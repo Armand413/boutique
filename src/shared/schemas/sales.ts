@@ -48,6 +48,7 @@ export const customerSearchInputSchema = z.strictObject({
   query: z.string().trim().max(100),
   withDebtOnly: z.boolean().optional(),
   limit: z.number().int().min(1).max(200),
+  offset: z.number().int().min(0).max(10_000_000).optional(),
 });
 
 export const saveCustomerInputSchema = z.strictObject({
@@ -414,6 +415,7 @@ export type QuoteDetail = z.infer<typeof quoteDetailSchema>;
 export const quoteListInputSchema = z.strictObject({
   status: z.enum([...QUOTE_STATUSES, 'open', 'all']),
   limit: z.number().int().min(1).max(200),
+  offset: z.number().int().min(0).max(10_000_000).optional(),
 });
 export const quoteIdInputSchema = z.strictObject({ quoteId: id });
 export const quoteStatusInputSchema = z.strictObject({
@@ -440,6 +442,7 @@ export type InstallmentRow = z.infer<typeof installmentRowSchema>;
 export const installmentListInputSchema = z.strictObject({
   scope: z.enum(['overdue', 'upcoming', 'all']),
   limit: z.number().int().min(1).max(500),
+  offset: z.number().int().min(0).max(10_000_000).optional(),
 });
 
 export const deliveryRowSchema = z.strictObject({
@@ -458,6 +461,7 @@ export type DeliveryRow = z.infer<typeof deliveryRowSchema>;
 export const deliveryListInputSchema = z.strictObject({
   status: z.enum(['to_deliver', 'delivered', 'cancelled', 'all']),
   limit: z.number().int().min(1).max(500),
+  offset: z.number().int().min(0).max(10_000_000).optional(),
 });
 export const deliveryUpdateInputSchema = z.strictObject({
   deliveryId: id,

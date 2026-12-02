@@ -29,6 +29,7 @@ import { Money } from '../../components/ui/money';
 import { toast } from '../../components/ui/toast';
 import { useT } from '../../i18n';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { loadAllBefore, loadAllPages } from '../../lib/paging';
 import { useRemote } from '../../lib/use-remote';
 import { PageHeader } from '../../layout/AppShell';
 import { useRouter } from '../../stores/router';
@@ -125,7 +126,11 @@ export function CustomersPage() {
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
-      invoke('customers:search', { query, withDebtOnly: debtOnly, limit: 200 }).then(
+      loadAllPages(
+        (offset, limit) =>
+          invoke('customers:search', { query, withDebtOnly: debtOnly, limit, offset }),
+        200,
+      ).then(
         (found) => {
           if (!active) return;
           setRows(found);
@@ -327,7 +332,16 @@ export function CustomerDetailPage() {
     if (customerId === undefined) throw new Error(t('customer.error'));
     const customer = await invoke('customers:get', { customerId });
     const sales: SaleSummary[] = canSeeSales
-      ? await invoke('sales:list', { customerId, status: 'all', limit: 100 })
+      ? await loadAllBefore(
+          (beforeId, limit) =>
+            invoke('sales:list', {
+              customerId,
+              status: 'all',
+              limit,
+              ...(beforeId === undefined ? {} : { beforeId }),
+            }),
+          200,
+        )
       : [];
     return { customer, sales };
   }, [customerId, canSeeSales, t]);

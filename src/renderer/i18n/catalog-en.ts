@@ -324,6 +324,7 @@ export const catalogEn: Readonly<Record<keyof typeof catalogFr, string>> = {
   'articleSearch.placeholder': 'Name, brand, model, reference or barcode',
   'articleSearch.suggestions': 'Matching items',
   'articleSearch.noResult': 'No item matches this search.',
+  'articleSearch.more': '{shown} of {total}: scroll to see more.',
   'cascade.family': 'Family',
   'cascade.category': 'Category',
   'cascade.subcategory': 'Subcategory',
@@ -334,6 +335,5 @@ export const catalogEn: Readonly<Record<keyof typeof catalogFr, string>> = {
   'cascade.chooseArticle': 'Choose among {count} items…',
   'cascade.empty': 'No item here',
   'cascade.stock': 'stock {count}',
-  'cascade.tooMany': 'Only the first {count} items are listed: choose a narrower category.',
   'cascade.scanLabel': 'Scan a barcode',
 };

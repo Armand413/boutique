@@ -102,7 +102,12 @@ function toSummary(row: QuoteRow): QuoteSummary {
 export class QuoteService {
   constructor(private readonly db: Db) {}
 
-  list(actor: Session, status: QuoteStatus | 'open' | 'all', limit: number): QuoteSummary[] {
+  list(
+    actor: Session,
+    status: QuoteStatus | 'open' | 'all',
+    limit: number,
+    offset = 0,
+  ): QuoteSummary[] {
     requirePermission(actor, 'quote.manage');
     expireQuotes(this.db);
     const where =
@@ -113,9 +118,9 @@ export class QuoteService {
           : 'WHERE q.status = @status';
     return this.db
       .prepare<Record<string, unknown>, QuoteRow>(
-        `${SELECT} ${where} ORDER BY q.id DESC LIMIT @limit`,
+        `${SELECT} ${where} ORDER BY q.id DESC LIMIT @limit OFFSET @offset`,
       )
-      .all({ status, limit })
+      .all({ status, limit, offset })
       .map(toSummary);
   }
 

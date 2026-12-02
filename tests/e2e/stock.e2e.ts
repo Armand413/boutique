@@ -149,6 +149,20 @@ test('l’entrée de marchandise propose tous les articles d’une famille, au-d
   // Le 260ᵉ article (ordre alphabétique) était hors de la liste quand elle s'arrêtait à 200.
   await pickArticle(page, page, 'Téléphonie', 'Coque 260');
   await expect(page.getByLabel('Quantité reçue de Coque 260')).toBeVisible();
+
+  // Recherche par le nom sans plafond (D105) : les suggestions se chargent au fil du défilement.
+  await page.getByLabel('Rechercher un article ou scanner un code-barres').fill('Coque');
+  const suggestions = page.getByRole('listbox', { name: 'Articles trouvés' });
+  const last = suggestions.getByRole('option', { name: /^Coque 259/ });
+  await expect(suggestions.getByRole('option').first()).toBeVisible();
+  await expect(async () => {
+    await suggestions.evaluate((list) => {
+      list.scrollTop = list.scrollHeight;
+    });
+    await expect(last).toBeAttached({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await last.click();
+  await expect(page.getByLabel('Quantité reçue de Coque 259')).toBeVisible();
 });
 
 test('le vendeur consulte le stock sans coûts ni opérations', async () => {

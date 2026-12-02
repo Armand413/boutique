@@ -78,11 +78,13 @@ interface LineRow {
 export class InventoryService {
   constructor(private readonly db: Db) {}
 
-  list(actor: Session, limit: number): InventorySummary[] {
+  list(actor: Session, limit: number, offset = 0): InventorySummary[] {
     requirePermission(actor, 'inventory.manage');
     return this.db
-      .prepare<[number], SessionRow>(`${SESSION_SELECT} ORDER BY s.id DESC LIMIT ?`)
-      .all(limit)
+      .prepare<[number, number], SessionRow>(
+        `${SESSION_SELECT} ORDER BY s.id DESC LIMIT ? OFFSET ?`,
+      )
+      .all(limit, offset)
       .map((row) => this.summary(row, actor.permissions.has('cost.view')));
   }
 

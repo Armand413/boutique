@@ -17,6 +17,7 @@ export class FollowupService {
     actor: Session,
     scope: 'overdue' | 'upcoming' | 'all',
     limit: number,
+    offset = 0,
   ): InstallmentRow[] {
     requirePermission(actor, 'customer.manage');
     const filter =
@@ -27,7 +28,7 @@ export class FollowupService {
           : '';
     return this.db
       .prepare<
-        [number],
+        [number, number],
         {
           id: number;
           sale_id: number;
@@ -47,9 +48,9 @@ export class FollowupService {
          JOIN sales s ON s.id = i.sale_id AND s.status = 'completed'
          LEFT JOIN customers c ON c.id = s.customer_id
          WHERE i.paid_amount < i.amount ${filter}
-         ORDER BY i.due_date, i.id LIMIT ?`,
+         ORDER BY i.due_date, i.id LIMIT ? OFFSET ?`,
       )
-      .all(limit)
+      .all(limit, offset)
       .map((row) => ({
         id: row.id,
         saleId: row.sale_id,
@@ -65,7 +66,12 @@ export class FollowupService {
       }));
   }
 
-  deliveries(actor: Session, status: DeliveryStatus | 'all', limit: number): DeliveryRow[] {
+  deliveries(
+    actor: Session,
+    status: DeliveryStatus | 'all',
+    limit: number,
+    offset = 0,
+  ): DeliveryRow[] {
     requirePermission(actor, 'delivery.manage');
     return this.db
       .prepare<
@@ -86,9 +92,9 @@ export class FollowupService {
         `SELECT d.id, d.sale_id, s.invoice_number, c.full_name, c.phone, d.address, d.status, d.scheduled_at, d.delivered_at, d.notes
          FROM deliveries d JOIN sales s ON s.id = d.sale_id LEFT JOIN customers c ON c.id = s.customer_id
          ${status === 'all' ? '' : 'WHERE d.status = @status'}
-         ORDER BY d.status = 'to_deliver' DESC, coalesce(d.scheduled_at, d.created_at), d.id LIMIT @limit`,
+         ORDER BY d.status = 'to_deliver' DESC, coalesce(d.scheduled_at, d.created_at), d.id LIMIT @limit OFFSET @offset`,
       )
-      .all({ status, limit })
+      .all({ status, limit, offset })
       .map((row) => ({
         id: row.id,
         saleId: row.sale_id,

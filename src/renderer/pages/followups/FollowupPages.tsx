@@ -10,6 +10,7 @@ import { Money } from '../../components/ui/money';
 import { toast } from '../../components/ui/toast';
 import { useT } from '../../i18n';
 import { errorMessage, invoke } from '../../lib/ipc';
+import { loadAllPages } from '../../lib/paging';
 import { PageHeader } from '../../layout/AppShell';
 import { useRouter } from '../../stores/router';
 
@@ -25,7 +26,10 @@ export function InstallmentsPage() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    invoke('installments:list', { scope, limit: 500 }).then(
+    loadAllPages(
+      (offset, limit) => invoke('installments:list', { scope, limit, offset }),
+      500,
+    ).then(
       (found) => {
         if (!active) return;
         setRows(found);
@@ -152,7 +156,7 @@ export function DeliveriesPage() {
   const [cancelling, setCancelling] = useState<DeliveryRow | null>(null);
   useEffect(() => {
     let active = true;
-    invoke('deliveries:list', { status, limit: 500 }).then(
+    loadAllPages((offset, limit) => invoke('deliveries:list', { status, limit, offset }), 500).then(
       (found) => {
         if (!active) return;
         setRows(found);

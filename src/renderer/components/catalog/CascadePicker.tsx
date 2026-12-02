@@ -7,11 +7,6 @@ import { errorMessage, invoke } from '../../lib/ipc';
 import { SelectField } from '../ui/form-field';
 import { toast } from '../ui/toast';
 
-/**
- * Nombre d'articles proposés dans la dernière liste : tous ceux du niveau choisi, chargés par pages,
- * jusqu'à cette borne (D104) ; au-delà, on affine par catégorie ou on cherche par le nom.
- */
-const ARTICLE_LIMIT = 3000;
 const LEVEL_LABELS = ['cascade.family', 'cascade.category', 'cascade.subcategory'] as const;
 
 export interface CascadePickerProps {
@@ -24,7 +19,7 @@ export interface CascadePickerProps {
   showPrice?: boolean;
 }
 
-/** Tous les articles d'une catégorie (descendance comprise), page après page, jusqu'à ARTICLE_LIMIT. */
+/** Tous les articles d'une catégorie (descendance comprise), page après page, sans plafond (D104, D105). */
 async function loadArticles(
   categoryId: number,
   excludeKits: boolean,
@@ -43,7 +38,7 @@ async function loadArticles(
     total = page.total;
     if (page.rows.length === 0) break;
     rows.push(...page.rows);
-  } while (rows.length < Math.min(total, ARTICLE_LIMIT));
+  } while (rows.length < total);
   return { rows, total };
 }
 
@@ -137,9 +132,6 @@ export function CascadePicker({
               const row = rows.find((candidate) => String(candidate.variantId) === value);
               if (row !== undefined) onPick(row);
             }}
-            {...(loaded && articles.total > ARTICLE_LIMIT
-              ? { hint: t('cascade.tooMany', { count: ARTICLE_LIMIT }) }
-              : {})}
           />
         )}
       </div>

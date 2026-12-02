@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { CornerDownLeft } from 'lucide-react';
+import { SEARCH_PAGE_MAX } from '@shared/catalog/constants';
 import type { Permission } from '@shared/permissions';
 import type { ModulesSettings } from '@shared/schemas/settings';
 import { MODULES, visibleModules } from '../app/modules';
@@ -8,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../compon
 import { Input } from '../components/ui/basic';
 import { useT, type Translate } from '../i18n';
 import { errorMessage, invoke } from '../lib/ipc';
+import { loadAllPages } from '../lib/paging';
 import { toast } from '../components/ui/toast';
 import { cn } from '../lib/cn';
 import { usePublicSettings } from '../stores/public-settings';
@@ -38,7 +40,13 @@ interface RemoteResults {
 /** Produits (recherche plein texte) et appareils (IMEI ou numéro de série exact). */
 async function searchCatalog(t: Translate, query: string): Promise<Command[]> {
   const [products, devices] = await Promise.all([
-    invoke('products:search', { query, status: 'active', sort: 'name', offset: 0, limit: 6 }),
+    // Tous les produits trouvés (D105), page après page.
+    loadAllPages(
+      async (offset, limit) =>
+        (await invoke('products:search', { query, status: 'active', sort: 'name', offset, limit }))
+          .rows,
+      SEARCH_PAGE_MAX,
+    ),
     query.replace(/\s/g, '').length >= 4
       ? invoke('serials:find', { serial: query })
       : Promise.resolve([]),
@@ -55,7 +63,7 @@ async function searchCatalog(t: Translate, query: string): Promise<Command[]> {
         status: t(`serial.${device.status}`),
       }),
     })),
-    ...products.rows.map((row): Command => ({
+    ...products.map((row): Command => ({
       key: `variant-${String(row.variantId)}`,
       route: 'products.detail',
       params: { productId: row.productId },
@@ -185,7 +193,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           id={listId}
           role="listbox"
           aria-label={t('search.results')}
-          className="flex flex-col gap-1"
+          className="flex max-h-96 flex-col gap-1 overflow-y-auto"
         >
           {results.length === 0 && (
             <li role="presentation" className="text-muted-foreground px-3 py-2 text-sm">
