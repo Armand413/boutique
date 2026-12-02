@@ -493,6 +493,11 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
 - **Tous les articles dans les listes** (D104) : la liste « Article » (entrée de marchandise, caisse, devis, sorties,
   kits) charge tous les articles du niveau choisi, page par page, jusqu'à 3 000 (au lieu des 200 premiers).
 
+- **Plus aucune limite de recherche** (D105) : liste « Article » sans plafond, suggestions de la recherche d'article
+  chargées au fil du défilement, Ctrl+K avec tous les produits trouvés, listes complètes des clients (et choix du
+  client à la caisse), devis, échéances, livraisons, réclamations, inventaires et ventes d'un client (pages de la
+  base enchaînées, paramètre `offset` ajouté aux canaux concernés).
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |

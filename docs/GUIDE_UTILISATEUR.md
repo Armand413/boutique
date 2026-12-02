@@ -145,13 +145,13 @@ En début de journée, saisissez le **fond de caisse** compté dans le tiroir et
 - **Choisir un article** : dans **Ajouter un article**, choisissez la **Famille** (Téléphonie, Électronique et
   audio…), puis la **Catégorie** et la sous-catégorie si elles existent, puis l'**Article** dans la dernière liste
   (une ligne par variante, avec le prix et le stock). On peut s'arrêter à n'importe quel niveau : la liste des
-  articles montre tout ce qu'il contient, quel qu'en soit le nombre (jusqu'à 3 000 ; dans la liste ouverte, tapez
-  les premières lettres d'un article pour y sauter). La même façon de choisir sert à l'entrée de stock, aux sorties
+  articles montre tout ce qu'il contient, quel qu'en soit le nombre (dans la liste ouverte, tapez les premières
+  lettres d'un article pour y sauter). La même façon de choisir sert à l'entrée de stock, aux sorties
   et transferts, aux devis et à la composition d'un kit.
 - **Rechercher un article** : tapez quelques lettres du nom, de la marque, du modèle, de la référence ou du
   code-barres dans le champ **Rechercher un article ou scanner un code-barres** (ex. « galax », « câble »). Les
-  articles trouvés s'affichent dessous : cliquez sur le bon, ou descendez avec les flèches et validez par
-  **Entrée**. **Échap** ferme la liste. Cette recherche existe aussi à l'entrée de stock, aux sorties et transferts,
+  articles trouvés s'affichent dessous, tous, sans limite : faites défiler la liste pour voir la suite ; cliquez sur
+  le bon, ou descendez avec les flèches et validez par **Entrée**. **Échap** ferme la liste. Cette recherche existe aussi à l'entrée de stock, aux sorties et transferts,
   aux devis, dans la composition d'un kit et dans la liste des produits.
 - **Lecteur de codes-barres** : le curseur est dans ce même champ ; scannez le code-barres de l'article. Un bip
   confirme le scan.
