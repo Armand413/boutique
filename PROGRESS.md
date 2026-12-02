@@ -498,6 +498,9 @@ Toutes les ventes du jeu de charge sont datées du même jour : cas le plus déf
   client à la caisse), devis, échéances, livraisons, réclamations, inventaires et ventes d'un client (pages de la
   base enchaînées, paramètre `offset` ajouté aux canaux concernés).
 
+- **Recherche classée par pertinence** (D106) : code exact, nom identique, nom qui commence par la saisie, saisie au
+  début d'un mot, mots dans l'ordre, puis score plein texte (bm25 pondéré) ; un autre tri choisi reste respecté.
+
 ### Vérifications de fin de phase
 
 | Contrôle                | Résultat                                                                                                     |

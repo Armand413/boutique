@@ -150,8 +150,11 @@ En début de journée, saisissez le **fond de caisse** compté dans le tiroir et
   et transferts, aux devis et à la composition d'un kit.
 - **Rechercher un article** : tapez quelques lettres du nom, de la marque, du modèle, de la référence ou du
   code-barres dans le champ **Rechercher un article ou scanner un code-barres** (ex. « galax », « câble »). Les
-  articles trouvés s'affichent dessous, tous, sans limite : faites défiler la liste pour voir la suite ; cliquez sur
-  le bon, ou descendez avec les flèches et validez par **Entrée**. **Échap** ferme la liste. Cette recherche existe aussi à l'entrée de stock, aux sorties et transferts,
+  articles trouvés s'affichent dessous, tous, sans limite, **les plus proches de la saisie d'abord** : le nom
+  identique, puis les noms qui commencent par la saisie, puis ceux qui la contiennent, puis les autres (marque,
+  modèle, catégorie). Faites défiler la liste pour voir la suite ; cliquez sur le bon, ou descendez avec les flèches
+  et validez par **Entrée**. Le même ordre vaut pour Ctrl+K et pour la recherche de la liste des produits (tri
+  « Nom »). **Échap** ferme la liste. Cette recherche existe aussi à l'entrée de stock, aux sorties et transferts,
   aux devis, dans la composition d'un kit et dans la liste des produits.
 - **Lecteur de codes-barres** : le curseur est dans ce même champ ; scannez le code-barres de l'article. Un bip
   confirme le scan.
